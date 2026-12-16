@@ -1,7 +1,10 @@
 # app/rag_engine.py
 """
-纯离线、零第三方依赖的 8086 汇编 BM25 本地检索引擎。
-仅依赖 Python 标准库 (sqlite3/re/math/json)，打包体积极小且避免 SQLite FTS5 对特殊汇编符号报错。
+纯离线、零第三方依赖的 8086 汇编混合 BM25 本地检索引擎：
+1. 索引去重后的课程课件/扫描教材规范（rag_chunks.jsonl）
+2. 索引全部经 JWASM.EXE 0 错误实测通过的 8086 汇编参考实现（data/curated/all_samples.jsonl）
+3. 推理时通过 retrieve_hybrid() 同时召回「1 条最相关课程规范 + 1 条最相近的已验证 8086 范例代码」，
+   既避免 4B 小模型脱离代码范式陷入循环展开死循环，又引导模型严格按用户题目细节改写。
 """
 import json
 import math
@@ -9,7 +12,7 @@ import re
 import sqlite3
 from collections import Counter
 from pathlib import Path
-from typing import List, Dict
+from typing import Dict, List, Tuple
 
 # 优先保留 8086 汇编常见词元：实验编号(2.1~2.4)、INT 21H、段:偏移(DS:SI)、十六进制(0AH/21H)、寄存器与标识符
 ASM_TOKEN_RE = re.compile(
@@ -18,15 +21,15 @@ ASM_TOKEN_RE = re.compile(
 )
 CJK_RE = re.compile(r"[\u4e00-\u9fff]+")
 
-# 适度提高教材实验规范权重，避免被长段基础概念淹没
 CATEGORY_BOOST = {
     "lab_spec": 1.35,
-    "my_lab_guide": 1.10,
+    "verified_asm_ref": 1.25,
+    "my_lab_guide": 1.05,
     "slide_pptx": 1.05,
     "slide_ppt": 1.05,
     "course_text": 1.00,
     "course_asm": 1.00,
-    "my_lab_asm": 0.90,  # 防止 RAG 直接整段复制源码，引导模型按规范编写
+    "my_lab_asm": 0.90,
 }
 
 
@@ -39,7 +42,7 @@ def tokenize(text: str) -> List[str]:
     return tokens
 
 
-def build_rag_db(chunks_jsonl: Path, db_path: Path) -> int:
+def build_rag_db(chunks_jsonl: Path, db_path: Path, curated_jsonl: Path | None = None) -> int:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
         db_path.unlink()
@@ -60,29 +63,61 @@ def build_rag_db(chunks_jsonl: Path, db_path: Path) -> int:
         """
     )
     count = 0
-    with chunks_jsonl.open("r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            row = json.loads(line)
-            toks = tokenize(f"{row.get('source_file', '')} {row.get('location', '')}\n{row['text']}")
-            if not toks:
-                continue
-            tf = dict(Counter(toks))
-            cur.execute(
-                "INSERT INTO chunks VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (
+
+    def insert_doc(cid: str, cat: str, sfile: str, loc: str, index_text: str, stored_text: str):
+        nonlocal count
+        toks = tokenize(index_text)
+        if not toks:
+            return
+        tf = dict(Counter(toks))
+        cur.execute(
+            "INSERT INTO chunks VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (cid, cat, sfile, loc, stored_text, len(toks), json.dumps(tf, ensure_ascii=False)),
+        )
+        count += 1
+
+    # 1. 索引课件/教材/实验说明文本块
+    if chunks_jsonl.exists():
+        with chunks_jsonl.open("r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                row = json.loads(line)
+                idx_txt = f"{row.get('source_file', '')} {row.get('location', '')}\n{row['text']}"
+                insert_doc(
                     row["chunk_id"],
                     row.get("category", "course_text"),
                     row["source_file"],
                     row["location"],
+                    idx_txt,
                     row["text"],
-                    len(toks),
-                    json.dumps(tf, ensure_ascii=False),
-                ),
-            )
-            count += 1
+                )
+
+    # 2. 索引经 JWASM.EXE 0 错误校验通过的 8086 参考实现（排除报错修复类）
+    if curated_jsonl and curated_jsonl.exists():
+        with curated_jsonl.open("r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                s = json.loads(line)
+                if s.get("topic") == "jwasm_bugfix":
+                    continue
+                ref_code = (s.get("reference_code") or "").strip()
+                if not ref_code:
+                    continue
+                # 仅以题目描述、主题、来源与前若干指令作索引词，避免长代码稀释题目关键词 TF-IDF
+                idx_txt = f"{s.get('topic', '')} {s['instruction']}\n{ref_code[:400]}"
+                insert_doc(
+                    f"ref::{s['id']}",
+                    "verified_asm_ref",
+                    f"已校验范例/{s['id']}",
+                    s.get("topic", "asm8086"),
+                    idx_txt,
+                    ref_code,
+                )
+
     conn.commit()
     conn.close()
     return count
@@ -120,12 +155,12 @@ class LocalRAGEngine:
                 self.df[term] += 1
         self.avgdl = (total_len / len(self.docs)) if self.docs else 1.0
 
-    def retrieve(
+    def _score_docs(
         self,
         query: str,
-        top_k: int = 3,
         min_score: float = 2.0,
-        exclude_categories: tuple = ("my_lab_asm",),
+        include_categories: tuple | None = None,
+        exclude_categories: tuple = (),
     ) -> List[Dict]:
         if not self.docs:
             return []
@@ -136,7 +171,10 @@ class LocalRAGEngine:
         k1, b = 1.5, 0.75
         scored = []
         for doc in self.docs:
-            if doc["category"] in exclude_categories:
+            cat = doc["category"]
+            if include_categories is not None and cat not in include_categories:
+                continue
+            if cat in exclude_categories:
                 continue
             score = 0.0
             dl = doc["doc_len"]
@@ -148,7 +186,7 @@ class LocalRAGEngine:
                 df = self.df[t]
                 idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
                 score += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * dl / self.avgdl))
-            score *= CATEGORY_BOOST.get(doc["category"], 1.0)
+            score *= CATEGORY_BOOST.get(cat, 1.0)
             if score >= min_score:
                 scored.append((score, doc))
         scored.sort(key=lambda x: x[0], reverse=True)
@@ -160,22 +198,72 @@ class LocalRAGEngine:
                 "location": d["location"],
                 "text": d["text"],
             }
-            for s, d in scored[:top_k]
+            for s, d in scored
         ]
+
+    def retrieve(
+        self,
+        query: str,
+        top_k: int = 3,
+        min_score: float = 2.0,
+        exclude_categories: tuple = ("my_lab_asm", "verified_asm_ref"),
+    ) -> List[Dict]:
+        return self._score_docs(query, min_score=min_score, exclude_categories=exclude_categories)[:top_k]
+
+    def retrieve_hybrid(
+        self,
+        query: str,
+        spec_k: int = 1,
+        code_k: int = 1,
+        min_spec_score: float = 3.5,
+        min_code_score: float = 4.5,
+        max_code_chars: int = 5500,
+    ) -> Tuple[List[Dict], List[Dict]]:
+        """返回 (课程规范命中列表, 最相近的已验证8086代码范例列表)。"""
+        specs = self._score_docs(
+            query,
+            min_score=min_spec_score,
+            exclude_categories=("my_lab_asm", "verified_asm_ref"),
+        )[:spec_k]
+
+        raw_codes = self._score_docs(
+            query,
+            min_score=min_code_score,
+            include_categories=("verified_asm_ref",),
+        )
+        # 优先选取长度适中、不会撑爆上下文的完整可汇编范例（若首选超长则适度退选或截断）
+        codes = []
+        for c in raw_codes:
+            if len(c["text"]) <= max_code_chars:
+                codes.append(c)
+                if len(codes) >= code_k:
+                    break
+        if not codes and raw_codes:
+            c0 = dict(raw_codes[0])
+            c0["text"] = c0["text"][:max_code_chars] + "\n; ...(已截断过长范例尾部)"
+            codes.append(c0)
+        return specs, codes
 
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
-    n = build_rag_db(root / "data" / "extracted" / "rag_chunks.jsonl", root / "rag_data" / "rag_index.db")
-    print(f"离线 8086 RAG 索引构建完成：{n} 条切块 -> {root / 'rag_data' / 'rag_index.db'}")
+    curated = root / "data" / "curated" / "all_samples.jsonl"
+    n = build_rag_db(
+        root / "data" / "extracted" / "rag_chunks.jsonl",
+        root / "rag_data" / "rag_index.db",
+        curated_jsonl=curated if curated.exists() else None,
+    )
+    print(f"离线 8086 混合 RAG 索引构建完成：{n} 条切块 -> {root / 'rag_data' / 'rag_index.db'}")
     eng = LocalRAGEngine(root / "rag_data" / "rag_index.db")
     for q in [
-        "实验2.1 用表格形式显示ASCII字符 10H到100H",
+        "用表格形式显示 ASCII 字符 SMASCII，按 15 行 ×16 列显示 10H—100H，相邻字符用 00H 隔开",
         "实验2.2 查找匹配字符串 REPZ CMPSB 输出十六进制位置",
         "实验2.3 分类统计字母数字其他字符存入letter digit other",
-        "实验2.4 查找电话号码 tel_tab 排序与子程序",
+        "判断输入的年份是否为闰年",
     ]:
-        hits = eng.retrieve(q, top_k=2)
+        specs, codes = eng.retrieve_hybrid(q)
         print(f"\n[Query] {q}")
-        for h in hits:
-            print(f"  ({h['score']}) [{h['category']}] {h['source_file']} · {h['location']} -> {h['text'][:80].replace(chr(10), ' ')}...")
+        for h in specs:
+            print(f"  SPEC ({h['score']}) {h['source_file']} · {h['location']}")
+        for c in codes:
+            print(f"  CODE ({c['score']}) {c['source_file']} ({len(c['text'])} chars)")

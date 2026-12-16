@@ -29,10 +29,11 @@ NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 SYSTEM_PROMPT = (
     "你是一名 16 位 8086 汇编语言（MASM / JWasm / DOSBox 0.74）课程离线编程助手。"
-    "请严格遵守 16 位实模式 8086 指令规范：严禁使用 32 位寄存器（如 EAX/ESI）或非法间址（如 [CX]/[AX]）；"
+    "请严格遵守 16 位实模式 8086 指令规范：使用循环结构（严禁手动展开重复代码块），"
+    "严禁使用 32 位寄存器（如 EAX/ESI）或非法间址（如 [CX]/[AX]）；"
     "合理初始化 DS/ES 段寄存器；避免把变量命名为 MASM/JWasm 保留字（如 C/STR/MASK/SIZE）；"
     "使用 INT 21H（01H/02H/09H/0AH/4CH）进行 DOS 输入输出；字符串以 '$' 结尾；"
-    "确保代码可由 JWasm/MASM 直接零错误汇编并在 DOSBox 0.74 运行。"
+    "若提供了相近 8086 范例代码，请参考其已验证的段与循环骨架，并严格按当前题目要求精准修改所有细节（如范围、分隔符、变量名、EXE/COM 格式），不得照抄不改。"
     "请先给出完整可汇编的 ```asm 代码块，再附上简短实现说明与 DOSBox/DEBUG 验证步骤。"
 )
 
@@ -160,7 +161,7 @@ class AsmAssistantApp:
             "ctx_size": 6144,
             "threads": 4,
             "gpu_layers": 0,
-            "temperature": 0.2,
+            "temperature": 0.25,
             "max_tokens": 2560,
         }
 
@@ -269,17 +270,25 @@ class AsmAssistantApp:
         rag_text = ""
         banner = ""
         if self.use_rag_var.get():
-            hits = self.rag.retrieve(question, top_k=2, min_score=3.5)
-            if hits:
-                ref_lines = [f"- [{h['source_file']} · {h['location']}] {h['text'][:380]}" for h in hits]
-                rag_text = (
-                    "【本地汇编课程参考资料（请遵守其中的实验要求与 DOS 调用规范，针对题目编写完整可汇编代码）】\n"
-                    + "\n".join(ref_lines)
-                    + "\n\n"
-                )
-                banner = "【命中的本地课件参考】" + "；".join(
-                    f"{h['source_file']}({h['location']})" for h in hits
-                ) + "\n" + "-" * 66 + "\n"
+            spec_hits, code_hits = self.rag.retrieve_hybrid(question, spec_k=1, code_k=1)
+            parts = []
+            banner_items = []
+            if spec_hits:
+                for h in spec_hits:
+                    parts.append(
+                        f"【本地汇编课程规范（{h['source_file']} · {h['location']}）】\n{h['text'][:380]}\n"
+                    )
+                    banner_items.append(f"规范:{h['source_file']}({h['location']})")
+            if code_hits:
+                for c in code_hits:
+                    parts.append(
+                        f"【相近已验证 8086 范例（{c['source_file']}，请参考其循环与段结构并严格按下方题目要求修改细节）】\n"
+                        f"```asm\n{c['text']}\n```\n"
+                    )
+                    banner_items.append(f"范例:{c['source_file']}")
+            if parts:
+                rag_text = "\n".join(parts) + "\n"
+                banner = "【命中本地混合 RAG】" + "；".join(banner_items) + "\n" + "-" * 66 + "\n"
 
         user_prompt = f"{rag_text}【实验题目】\n{question}{fmt_hint}"
         self._start_generation(user_prompt, banner=banner)
@@ -329,10 +338,15 @@ class AsmAssistantApp:
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-            "temperature": float(self.cfg.get("temperature", 0.2)),
+            "temperature": float(self.cfg.get("temperature", 0.25)),
             "top_p": 0.85,
             "top_k": 20,
-            "repeat_penalty": 1.02,
+            "repeat_penalty": 1.0,
+            "presence_penalty": 0.25,
+            "dry_multiplier": 0.8,
+            "dry_base": 1.75,
+            "dry_allowed_length": 3,
+            "dry_penalty_last_n": 256,
             "max_tokens": int(self.cfg.get("max_tokens", 2560)),
             "stream": True,
         }

@@ -20,14 +20,14 @@
 ```mermaid
 flowchart LR
     A["课程资料 (PPT/PPTX + 扫描PDF + 实验2.1~2.4源码)"] --> B["01_extract_asm_materials.py 去重清洗与可追溯清单"]
-    B --> C["rag_engine.py 512段离线 SQLite BM25 RAG"]
+    B --> C["rag_engine.py 669段混合 SQLite BM25 RAG (课件规范+已校验范例)"]
     B --> D["01b + 02_build_dataset.py 175条全量 JWasm 0错误校验数据集"]
     D --> E["Colab Pro L4 24GB: Qwen3-4B-Instruct-2507 原生 BF16 LoRA"]
     E --> F["FP16 无损合并 + llama.cpp Q4_K_M 量化 (2.33 GB)"]
     F --> G["便携 U 盘软件 Asm8086Assistant (总计 2.40 GB)"]
     C --> G
     subgraph G ["纯离线 Windows 桌面应用 (127.0.0.1 无外网)"]
-        H["Tkinter GUI (main_gui.py)"] --> I["本地 RAG 检索 (top_k=2)"]
+        H["Tkinter GUI (main_gui.py)"] --> I["混合 RAG (1规范+1范例) + DRY抗复读采样"]
         I --> J["llama-server.exe (-np 1 -ngl 0 纯CPU)"]
         J --> K["JWASM.EXE 实时零错误汇编检查"]
         K -- "有报错: 回传报错信息" --> J
@@ -68,7 +68,8 @@ flowchart LR
   - 一次零错误汇编率（`Assemble@1`）：**`30.4%`**（7 / 23）
   - 经 1 轮 JWasm 报错自动修复后（`Assemble@Fix1`）：**`43.5%`**（10 / 23，自动修复闭环带来 **+13.1%** 实测提升）
 - **U 盘便携包整机实测**：
-  - 完整便携目录总大小：**`2461.3 MB`（约 2.40 GB）**，10 GB U 盘剩余 7.5 GB+；
+  - 完整便携目录总大小：**`2461.9 MB`（约 2.40 GB）**，10 GB U 盘剩余 7.5 GB+；
+  - 针对 4B 量化小模型偶发循环展开死循环的问题，桌面端已升级为 **669 段混合 RAG（512 段课程规范 + 157 份经 JWasm 0 错误校验的 8086 范例）** + `llama.cpp` **DRY 抗块级复读采样器**（`dry_multiplier=0.8, dry_allowed_length=3, presence_penalty=0.25, repeat_penalty=1.0`），彻底消除实验 2.1 等重复代码块死循环，同时保持对未见变体题（如 `6×16` 短横线分隔）的参数精准改写能力；
   - 实测打包后的 `Asm8086Assistant.exe` 冷启动 6 秒内就绪、仅监听本地 `127.0.0.1`、关闭窗口后 `Asm8086Assistant.exe` 与 `llama-server.exe` 残留进程数为 **`0`**。
 
 ---

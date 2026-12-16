@@ -24,7 +24,7 @@
 # 1. 提取 f:\汇编课件 与 raw_materials/，自动跳过重复 PPT 版本、清洗网页标签残余，生成 data/manifest.json
 python scripts\01_extract_asm_materials.py
 
-# 2. 构建零第三方依赖的 SQLite BM25 索引（512 条知识块，支持 INT 21H / DS:SI / 2.1~2.4 专用词元）
+# 2. 构建零第三方依赖的 SQLite BM25 混合索引（669 条知识块：512 段课程规范 + 157 份经 JWasm 校验的 8086 范例，支持 INT 21H / DS:SI / 2.1~2.4 专用词元）
 python app\rag_engine.py
 
 # 3. 验证个人实验 2.1~2.4 源码均可由 JWASM.EXE 0 错误汇编
@@ -77,8 +77,10 @@ python scripts\05_eval_asm.py --port 18080 --try_fix --out eval_asm_report.json
 
 #### 本地纯 CPU 实测调优记录
 1. **关闭多槽并发省下 1.64 GB 内存**：`llama-server.exe` 默认 `-np 4`（4 槽 KV 缓存占 6.53 GB），桌面单用户加上 **`-np 1`** 后内存直降至 **4.89 GB**。
-2. **抑制复读与避免惩罚汇编助记词的平衡**：`repeat_penalty=1.0` 在低温下偶发复读打满长度；`1.08` 偏重会干扰高频助记词（如 `DAS` 被压成 `SAS`）；最终在 GUI 中采用温和的 **`repeat_penalty=1.02`** + `top_p=0.85, top_k=20, temperature=0.2`。
-3. **训练/推理 RAG 分布对齐**：将 `main_gui.py` 检索参数与训练阶段对齐为 `top_k=2`、`min_score=3.5`、单段截断 `380` 字符，明显加快纯 CPU 预填充速度并减少无关文本干扰。
+2. **根治 4B 小模型块级复读死循环（混合 RAG + DRY 采样器）**：早期纯文本 RAG + 传统 `repeat_penalty=1.02` 在实验 2.1 等循环题上偶发“手动展开 16 次代码块无限循环”，而调高 `repeat_penalty=1.08` 又会误伤合法高频助记词（如 `DAS` 被压成 `SAS`）。最终升级为：
+   - **混合 RAG（`retrieve_hybrid`）**：检索 `1 条最相关课程规范 + 1 条最相近的经 JWasm 校验的 8086 范例代码`，锚定循环与段骨架并要求模型按题目细节精准改写；
+   - **`llama.cpp` DRY 采样器**：`repeat_penalty=1.0`（不伤单词级助记词）+ `presence_penalty=0.25` + `dry_multiplier=0.8, dry_base=1.75, dry_allowed_length=3, dry_penalty_last_n=256` + `temperature=0.25, top_p=0.85, top_k=20`，专门惩罚多行代码块级复读；实测实验 2.1、2.2、2.3 及未见 `6×16` 变体题均零死循环正常收敛。
+3. **训练/推理规范长度对齐**：`main_gui.py` 对课程规范片段保持与训练期一致的 `380` 字符截断，并控制参考范例在 `5500` 字符以内，兼顾纯 CPU 预填充速度与上下文清晰度。
 
 ### Step 5：PyInstaller 便携打包与 U 盘断网验收
 ```powershell
@@ -89,7 +91,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_portable.ps1
 2. 用 PyInstaller `--onedir --windowed` 编译 `app\main_gui.py` 为 `Asm8086Assistant.exe`；
 3. 精简拷贝 `llama-server.exe` 及其 CPU 后端 DLL + 系统 VC++ 运行库（`vcruntime140.dll`、`vcruntime140_1.dll`、`msvcp140.dll`）至 `runtime\`；
 4. 拷贝 `tools\JWASM.EXE`、`rag_data\rag_index.db`、`models\qwen3-4b-asm8086-q4_k_m.gguf` 并生成 `app_config.json` 与 `启动8086汇编助手.bat`；
-5. 最终目录 `dist_usb\Asm8086Assistant` 总计 **2461.3 MB（2.40 GB）**。
+5. 最终目录 `dist_usb\Asm8086Assistant` 总计 **2461.9 MB（2.40 GB）**。
 
 #### 断网 U 盘验收清单
 - [x] **零外部网络请求**：`llama-server.exe` 仅绑定 `127.0.0.1` 随机空闲端口，GUI 使用 `urllib.request.ProxyHandler({})` 绕过系统代理。

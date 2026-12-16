@@ -54,7 +54,7 @@ $Cfg = @{
     ctx_size        = 6144
     threads         = 4
     gpu_layers      = 0
-    temperature     = 0.2
+    temperature     = 0.25
     max_tokens      = 2560
 } | ConvertTo-Json
 [System.IO.File]::WriteAllText((Join-Path (Resolve-Path $OutRoot) "app_config.json"), $Cfg, (New-Object System.Text.UTF8Encoding($false)))
