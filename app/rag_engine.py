@@ -42,7 +42,7 @@ def tokenize(text: str) -> List[str]:
     return tokens
 
 
-def build_rag_db(chunks_jsonl: Path, db_path: Path, curated_jsonl: Path | None = None) -> int:
+def build_rag_db(chunks_jsonl: Path, db_path: Path, curated_jsonl: Path | None = None, *, allowed_ids=None) -> int:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
         db_path.unlink()
@@ -102,6 +102,8 @@ def build_rag_db(chunks_jsonl: Path, db_path: Path, curated_jsonl: Path | None =
                 if not line:
                     continue
                 s = json.loads(line)
+                if allowed_ids is not None and s["id"] not in allowed_ids:
+                    continue
                 if s.get("topic") == "jwasm_bugfix":
                     continue
                 ref_code = (s.get("reference_code") or "").strip()
@@ -220,28 +222,37 @@ class LocalRAGEngine:
         max_code_chars: int = 5500,
     ) -> Tuple[List[Dict], List[Dict]]:
         """返回 (课程规范命中列表, 最相近的已验证8086代码范例列表)。"""
-        specs = self._score_docs(
-            query,
-            min_score=min_spec_score,
-            exclude_categories=("my_lab_asm", "verified_asm_ref"),
-        )[:spec_k]
+        from dos_io import single_case
+        if single_case(query) and not re.search(r"实验\s*2[.．][1-4]", query):
+            # Full-string search and toggle examples have different I/O contracts.
+            return [], []
+        lab = re.search(r"实验\s*2[.．]([1-4])(?!\d)", query)
+        if lab:
+            n = lab[1]
+            specs = [d for d in self.docs if d["category"] == "lab_spec"
+                     and d["location"].startswith("实验 2."+n)]
+            codes = [d for d in self.docs if d["chunk_id"].startswith("ref::lab2"+n+"_orig")
+                     and len(d["text"]) <= max_code_chars]
+            if "COM" in query.upper():
+                codes.sort(key=lambda d: "_com" not in d["chunk_id"])
+            return ([dict(d, score=100.) for d in specs[:spec_k]],
+                    [dict(d, score=100.) for d in codes[:code_k]])
 
-        raw_codes = self._score_docs(
-            query,
-            min_score=min_code_score,
-            include_categories=("verified_asm_ref",),
-        )
-        # 优先选取长度适中、不会撑爆上下文的完整可汇编范例（若首选超长则适度退选或截断）
+        terms = {t for t in tokenize(query) if len(t) > 1 and t not in
+                 {"什么","怎么","如何","解释","区别","一个","程序","编写","汇编","8086","16","exe","com"}}
+        anchors = terms & {"mov","lea","cf","of","int 21h","0ah","09h","div","idiv","push","pop"}
+        def relevant(doc):
+            tokens = set(tokenize(doc["text"] + " " + doc["location"]))
+            return anchors <= tokens if anchors else bool(terms & tokens)
+
+        specs = [d for d in self.retrieve(query, top_k=15, min_score=min_spec_score)
+                 if relevant(d)][:spec_k]
         codes = []
-        for c in raw_codes:
-            if len(c["text"]) <= max_code_chars:
-                codes.append(c)
-                if len(codes) >= code_k:
-                    break
-        if not codes and raw_codes:
-            c0 = dict(raw_codes[0])
-            c0["text"] = c0["text"][:max_code_chars] + "\n; ...(已截断过长范例尾部)"
-            codes.append(c0)
+        if code_k > 0:
+            candidates = self._score_docs(query, min_score=min_code_score,
+                                          include_categories=("verified_asm_ref",))
+            codes = [c for c in candidates if len(c["text"]) <= max_code_chars
+                     and relevant(c)][:code_k]
         return specs, codes
 
 

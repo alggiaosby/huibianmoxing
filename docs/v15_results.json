@@ -1,0 +1,295 @@
+[
+  {
+    "n": 1,
+    "source": "【编程】pdf_labs_2_1_to_2_4.md · 实验 2.3* 分类统计字符个数（COUNT_CHAR）；已校验范例/lab23_var_vowels · exp2_3_char_count",
+    "compiled": false,
+    "log": "(51) : Error A2102: Symbol not defined : PRINT_U16",
+    "tests": []
+  },
+  {
+    "n": 2,
+    "source": "【编程】pdf_labs_2_1_to_2_4.md · 实验 2.3* 分类统计字符个数（COUNT_CHAR）；已校验范例/ch6_sub_is_digit_atoi · subroutines",
+    "compiled": true,
+    "log": "OK",
+    "tests": [
+      {
+        "input": "AbC12!9",
+        "want": "3",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "!!!",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "   ",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "Ab  cd   EF ",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "a$z",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "999999999999",
+        "want": "12",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "aaaaaaaaaaaa",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "AAAAAAAAAA",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "ABcDE F",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": " A  B   C ",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "A A A A A A A A A A A A ",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "aA0!9zZ",
+        "want": "2",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      }
+    ]
+  },
+  {
+    "n": 3,
+    "source": "【编程】pdf_labs_2_1_to_2_4.md · 实验 2.3* 分类统计字符个数（COUNT_CHAR）；已校验范例/lab23_var_vowels · exp2_3_char_count",
+    "compiled": false,
+    "log": "(7) : Error A2217: Nondigit in number: 0A\n(69) : Error A2048: Operands must be the same size: 2 - 1\n(74) : Error A2048: Operands must be the same size: 2 - 1\n(79) : Error A2048: Operands must be",
+    "tests": []
+  },
+  {
+    "n": 4,
+    "source": "【编程】pdf_labs_2_1_to_2_4.md · 实验 2.3* 分类统计字符个数（COUNT_CHAR）；已校验范例/lab23_var_vowels · exp2_3_char_count",
+    "compiled": false,
+    "log": "(38) : Error A2102: Symbol not defined : VOWELS",
+    "tests": []
+  },
+  {
+    "n": 5,
+    "source": "【编程】pdf_labs_2_1_to_2_4.md · 实验 2.2 查找匹配字符串（SEARCH）；已校验范例/ch6_ex63_dec_to_hex · radix_conversion",
+    "compiled": false,
+    "log": "(7) : Error A2209: Syntax error: DS\n(8) : Error A2076: Initializer magnitude too large for specified size",
+    "tests": []
+  },
+  {
+    "n": 6,
+    "source": "【编程】pdf_labs_2_1_to_2_4.md · 实验 2.3* 分类统计字符个数（COUNT_CHAR）；已校验范例/str_upper_lower_toggle · string_ops",
+    "compiled": true,
+    "log": "OK",
+    "tests": [
+      {
+        "input": "Abc12!",
+        "want": "ABC12!\n2",
+        "actual": "Toggled: ABC12!",
+        "ok": false
+      },
+      {
+        "input": "",
+        "want": "0",
+        "actual": "Toggled: ",
+        "ok": false
+      },
+      {
+        "input": "!!!",
+        "want": "!!!\n0",
+        "actual": "Toggled: !!!",
+        "ok": false
+      },
+      {
+        "input": "   ",
+        "want": "   \n0",
+        "actual": "Toggled:    ",
+        "ok": false
+      },
+      {
+        "input": "Ab  cd   EF ",
+        "want": "AB  CD   EF \n3",
+        "actual": "Toggled: AB  CD   EF ",
+        "ok": false
+      },
+      {
+        "input": "a$z",
+        "want": "A$Z\n2",
+        "actual": "Toggled: A",
+        "ok": false
+      },
+      {
+        "input": "999999999999",
+        "want": "999999999999\n0",
+        "actual": "Toggled: 999999999999",
+        "ok": false
+      },
+      {
+        "input": "aaaaaaaaaaaa",
+        "want": "AAAAAAAAAAAA\n12",
+        "actual": "Toggled: AAAAAAAAAAAA",
+        "ok": false
+      },
+      {
+        "input": "AAAAAAAAAA",
+        "want": "AAAAAAAAAA\n0",
+        "actual": "Toggled: AAAAAAAAAA",
+        "ok": false
+      },
+      {
+        "input": "ABcDE F",
+        "want": "ABCDE F\n1",
+        "actual": "Toggled: ABCDE F",
+        "ok": false
+      },
+      {
+        "input": " A  B   C ",
+        "want": " A  B   C \n0",
+        "actual": "Toggled:  A  B   C ",
+        "ok": false
+      },
+      {
+        "input": "A A A A A A A A A A A A ",
+        "want": "A A A A A A A A A A A A \n0",
+        "actual": "Toggled: A A A A A A A A A A A A ",
+        "ok": false
+      },
+      {
+        "input": "aA0!9zZ",
+        "want": "AA0!9ZZ\n2",
+        "actual": "Toggled: AA0!9ZZ",
+        "ok": false
+      }
+    ]
+  },
+  {
+    "n": 7,
+    "source": "【编程】pdf_labs_2_1_to_2_4.md · 实验 2.2 查找匹配字符串（SEARCH）；已校验范例/ch6_sub_is_digit_atoi · subroutines",
+    "compiled": false,
+    "log": "(40) : Error A2048: Operands must be the same size: 2 - 1",
+    "tests": []
+  },
+  {
+    "n": 8,
+    "source": "【编程】pdf_labs_2_1_to_2_4.md · 实验 2.2 查找匹配字符串（SEARCH）；已校验范例/lab23_var_word_count · exp2_3_char_count",
+    "compiled": true,
+    "log": "OK",
+    "tests": [
+      {
+        "input": "I love this course",
+        "want": "4",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "!!!",
+        "want": "1",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "   ",
+        "want": "0",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "Ab  cd   EF ",
+        "want": "3",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "a$z",
+        "want": "1",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "999999999999",
+        "want": "1",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "aaaaaaaaaaaa",
+        "want": "1",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "AAAAAAAAAA",
+        "want": "1",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "ABcDE F",
+        "want": "2",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": " A  B   C ",
+        "want": "3",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "A A A A A A A A A A A A ",
+        "want": "12",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      },
+      {
+        "input": "aA0!9zZ",
+        "want": "1",
+        "actual": "ERROR AssertionError('missing $')",
+        "ok": false
+      }
+    ]
+  }
+]

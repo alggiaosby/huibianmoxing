@@ -12,13 +12,15 @@ from typing import Dict, List
 
 
 def detect_target_mode(asm_code: str) -> str:
-    lower = asm_code.lower()
+    lower = re.sub(r";[^\n]*", "", asm_code.lower())
     if re.search(r"\.model\s+tiny\b", lower) or re.search(r"\borg\s+100h\b", lower):
         return "COM"
     return "EXE"
 
 
 def check_asm_with_jwasm(asm_code: str, jwasm_path: Path, timeout: int = 10) -> Dict:
+    if not asm_code.strip():
+        return dict(ok=False, mode="UNKNOWN", message="未找到完整汇编程序", errors=["empty"], output_bytes=0)
     if not jwasm_path.exists():
         return {
             "ok": False,

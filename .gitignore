@@ -32,3 +32,6 @@ verify_usb_labs_report.json
 *.log
 .DS_Store
 Thumbs.db
+
+rag_data/rag_eval.db
+eval_asm_v11.json

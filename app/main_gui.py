@@ -27,15 +27,10 @@ from asm_checker import check_asm_with_jwasm
 
 NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
-SYSTEM_PROMPT = (
-    "你是一名 16 位 8086 汇编语言（MASM / JWasm / DOSBox 0.74）课程离线编程助手。"
-    "请严格遵守 16 位实模式 8086 指令规范：使用循环结构（严禁手动展开重复代码块），"
-    "严禁使用 32 位寄存器（如 EAX/ESI）或非法间址（如 [CX]/[AX]）；"
-    "合理初始化 DS/ES 段寄存器；避免把变量命名为 MASM/JWasm 保留字（如 C/STR/MASK/SIZE）；"
-    "使用 INT 21H（01H/02H/09H/0AH/4CH）进行 DOS 输入输出；字符串以 '$' 结尾；"
-    "若提供了相近 8086 范例代码，请参考其已验证的段与循环骨架，并严格按当前题目要求精准修改所有细节（如范围、分隔符、变量名、EXE/COM 格式），不得照抄不改。"
-    "请先给出完整可汇编的 ```asm 代码块，再附上简短实现说明与 DOSBox/DEBUG 验证步骤。"
-)
+from dos_io import diagnostics
+from annotations import annotated_reply
+from range_count import preset
+from answering import TASKS, prepare, repair, payload, extract_asm_code
 
 
 def get_base_dir() -> Path:
@@ -48,14 +43,6 @@ def find_free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
-
-
-def extract_asm_code(markdown_text: str) -> str:
-    cleaned = re.sub(r"<think>.*?</think>", "", markdown_text, flags=re.DOTALL)
-    blocks = re.findall(r"```[a-zA-Z0-9_+-]*\r?\n(.*?)```", cleaned, flags=re.DOTALL)
-    if blocks:
-        return max(blocks, key=len).strip().strip("`")
-    return cleaned.strip().strip("`")
 
 
 class LlamaServerManager:
@@ -84,7 +71,7 @@ class LlamaServerManager:
             "-m", model_rel,
             "--host", "127.0.0.1",
             "--port", str(self.port),
-            "-c", str(self.cfg.get("ctx_size", 6144)),
+            "-c", str(self.cfg.get("ctx_size", 12288)),
             "-np", "1",
             "-t", str(threads),
             "-ngl", str(self.cfg.get("gpu_layers", 0)),
@@ -94,7 +81,7 @@ class LlamaServerManager:
             cmd,
             cwd=str(self.base_dir),
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
             creationflags=creationflags,
         )
         atexit.register(self.stop)
@@ -129,7 +116,7 @@ class LlamaServerManager:
 class AsmAssistantApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("8086 汇编离线编程助手（MASM / DOSBox · 纯本地断网版）")
+        self.root.title("8086 汇编助手 V1.5（MASM / DOSBox · 纯本地断网版）")
         self.root.geometry("1080x780")
 
         self.base_dir = get_base_dir()
@@ -158,19 +145,22 @@ class AsmAssistantApp:
             "server_rel_path": "runtime/llama-server.exe",
             "rag_db_rel_path": "rag_data/rag_index.db",
             "jwasm_rel_path": "tools/JWASM.EXE",
-            "ctx_size": 6144,
+            "ctx_size": 12288,
             "threads": 4,
             "gpu_layers": 0,
-            "temperature": 0.25,
-            "max_tokens": 2560,
+            "temperature": 0.15,
+            "max_tokens": 5120,
         }
 
     def _build_ui(self):
         top = ttk.Frame(self.root, padding=10)
         top.pack(fill=tk.X)
 
+        self.task_var = tk.StringVar(value="自动")
+        ttk.Combobox(top, textvariable=self.task_var, values=["自动", *TASKS],
+                     width=8, state="readonly").pack(side=tk.LEFT, padx=5)
         ttk.Label(top, text="目标格式:").pack(side=tk.LEFT)
-        self.fmt_var = tk.StringVar(value="标准16位 EXE (MASM/JWasm -mz)")
+        self.fmt_var = tk.StringVar(value="自动选择")
         ttk.Combobox(
             top,
             textvariable=self.fmt_var,
@@ -195,7 +185,7 @@ class AsmAssistantApp:
         ttk.Label(top, text=f"离线汇编校验器 JWasm: {jwasm_ok}", foreground="#1f6b3a").pack(side=tk.RIGHT)
 
         # 输入区
-        in_frame = ttk.LabelFrame(self.root, text="输入 8086 汇编实验题目 / 寄存器与 I/O 要求", padding=8)
+        in_frame = ttk.LabelFrame(self.root, text="输入课程问题、程序或实验要求", padding=8)
         in_frame.pack(fill=tk.X, padx=10, pady=(0, 6))
         self.prompt_box = scrolledtext.ScrolledText(in_frame, height=6, font=("Consolas", 11))
         self.prompt_box.pack(fill=tk.X)
@@ -203,7 +193,7 @@ class AsmAssistantApp:
         # 操作按钮栏
         btn_bar = ttk.Frame(self.root, padding=(10, 2))
         btn_bar.pack(fill=tk.X)
-        self.btn_gen = ttk.Button(btn_bar, text="生成汇编代码", command=self._on_generate, state=tk.DISABLED)
+        self.btn_gen = ttk.Button(btn_bar, text="开始回答", command=self._on_generate, state=tk.DISABLED)
         self.btn_gen.pack(side=tk.LEFT)
         self.btn_stop = ttk.Button(btn_bar, text="停止生成", command=self._on_stop, state=tk.DISABLED)
         self.btn_stop.pack(side=tk.LEFT, padx=6)
@@ -217,7 +207,7 @@ class AsmAssistantApp:
         ttk.Button(btn_bar, text="清空", command=self._clear_all).pack(side=tk.RIGHT)
 
         # 输出区
-        out_frame = ttk.LabelFrame(self.root, text="生成的 8086 MASM 汇编代码与说明", padding=8)
+        out_frame = ttk.LabelFrame(self.root, text="回答与参考资料", padding=8)
         out_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=(4, 4))
         self.output_box = scrolledtext.ScrolledText(out_frame, font=("Consolas", 11), wrap=tk.WORD)
         self.output_box.pack(fill=tk.BOTH, expand=True)
@@ -237,7 +227,7 @@ class AsmAssistantApp:
         ok, msg = self.server.start()
         self.ui_queue.put(("server_ready", ok, msg))
 
-    def _start_generation(self, user_prompt: str, banner: str = ""):
+    def _start_generation(self, user_prompt: tuple, banner: str = ""):
         if self.generating:
             return
         self.generating = True
@@ -248,9 +238,10 @@ class AsmAssistantApp:
         self.btn_stop.config(state=tk.NORMAL)
         self.output_box.delete("1.0", tk.END)
         self.check_box.delete("1.0", tk.END)
+        self.answer_banner = banner
         if banner:
             self.output_box.insert(tk.END, banner)
-        self.status_var.set("正在本地离线推理生成 8086 汇编代码...")
+        self.status_var.set("正在生成草稿，结束后逐行标注…")
         threading.Thread(target=self._stream_inference, args=(user_prompt,), daemon=True).start()
 
     def _on_generate(self):
@@ -260,38 +251,19 @@ class AsmAssistantApp:
             return
         self.last_question = question
 
-        fmt = self.fmt_var.get()
-        fmt_hint = ""
-        if "EXE" in fmt:
-            fmt_hint = "\n格式要求：输出标准 16 位 DOS EXE 格式（DATA/STACK/CODE SEGMENT 或 .MODEL SMALL，可用 JWasm -mz 汇编）。"
-        elif "COM" in fmt:
-            fmt_hint = "\n格式要求：输出 16 位 DOS COM 格式（.8086 / .model tiny / org 100h，可用 JWasm -bin 汇编）。"
+        answer = preset(question, self.fmt_var.get(), self.task_var.get())
+        if answer:
+            self.last_jwasm_error = ""
+            self.btn_fix.config(state=tk.DISABLED)
+            self.check_box.delete("1.0", tk.END)
+            self.output_box.delete("1.0", tk.END)
+            self.output_box.insert(tk.END, answer)
+            self.status_var.set("已按统计对象和输出方式生成单行计数程序，可用 JWasm 检查。")
+            return
 
-        rag_text = ""
-        banner = ""
-        if self.use_rag_var.get():
-            spec_hits, code_hits = self.rag.retrieve_hybrid(question, spec_k=1, code_k=1)
-            parts = []
-            banner_items = []
-            if spec_hits:
-                for h in spec_hits:
-                    parts.append(
-                        f"【本地汇编课程规范（{h['source_file']} · {h['location']}）】\n{h['text'][:380]}\n"
-                    )
-                    banner_items.append(f"规范:{h['source_file']}({h['location']})")
-            if code_hits:
-                for c in code_hits:
-                    parts.append(
-                        f"【相近已验证 8086 范例（{c['source_file']}，请参考其循环与段结构并严格按下方题目要求修改细节）】\n"
-                        f"```asm\n{c['text']}\n```\n"
-                    )
-                    banner_items.append(f"范例:{c['source_file']}")
-            if parts:
-                rag_text = "\n".join(parts) + "\n"
-                banner = "【命中本地混合 RAG】" + "；".join(banner_items) + "\n" + "-" * 66 + "\n"
-
-        user_prompt = f"{rag_text}【实验题目】\n{question}{fmt_hint}"
-        self._start_generation(user_prompt, banner=banner)
+        request, banner = prepare(question, self.rag if self.use_rag_var.get() else None,
+                                  self.fmt_var.get(), self.task_var.get())
+        self._start_generation(request, banner)
 
     def _on_check_asm(self):
         text = self.output_box.get("1.0", tk.END).strip()
@@ -299,8 +271,15 @@ class AsmAssistantApp:
             messagebox.showinfo("提示", "当前没有可校验的代码。")
             return
         code = extract_asm_code(text)
+        if not code:
+            self.status_var.set("未找到完整汇编代码块。")
+            return
         res = check_asm_with_jwasm(code, self.jwasm_path)
         self.check_box.delete("1.0", tk.END)
+        notes = diagnostics(code, self.last_question, text.replace(code, ""))
+        if res["ok"] and notes:
+            res["ok"] = False
+            res["message"] = "汇编已通过，以下是逻辑或说明疑点：\n" + "\n".join(notes)
         if res["ok"]:
             self.last_jwasm_error = ""
             self.btn_fix.config(state=tk.DISABLED)
@@ -315,49 +294,29 @@ class AsmAssistantApp:
                 self.btn_fix.config(state=tk.NORMAL)
             self.check_box.insert(
                 tk.END,
-                f"[汇编报错] 模式: {res['mode']}\n{res['message']}\n提示：可点击“根据报错自动修复”让本地模型重新修正代码。",
+                f"[需要检查] 模式: {res['mode']}\n{res['message']}\n提示：可点击“根据报错自动修复”让本地模型重新修正代码。",
             )
-            self.status_var.set("JWasm 检测到汇编错误，请查看下方日志或点击自动修复。")
+            self.status_var.set("请核对代码或说明，请查看下方日志或点击自动修复。")
 
     def _on_auto_fix(self):
         if not self.last_jwasm_error:
             return
-        code = extract_asm_code(self.output_box.get("1.0", tk.END))[:8000]
-        fix_prompt = (
-            f"【原实验题目】\n{self.last_question}\n\n"
-            f"【上一次生成的 8086 汇编代码】\n```asm\n{code}\n```\n\n"
-            f"【JWasm 汇编器报错信息】\n{self.last_jwasm_error}\n\n"
-            "请精准修复上述汇编错误，输出修正后的完整、可直接被 JWasm 零错误汇编的 ```asm 代码，并简述修改点。"
-        )
-        self._start_generation(fix_prompt, banner="【正在根据 JWasm 报错进行本地自动修复】\n" + "-" * 66 + "\n")
+        code = extract_asm_code(self.output_box.get("1.0", tk.END))
+        if code:
+            self._start_generation(repair(self.last_question, code, self.last_jwasm_error), "【纠错】\n")
 
-    def _stream_inference(self, user_prompt: str):
+    def _stream_inference(self, request):
         url = f"http://127.0.0.1:{self.server.port}/v1/chat/completions"
-        payload = {
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": user_prompt},
-            ],
-            "temperature": float(self.cfg.get("temperature", 0.25)),
-            "top_p": 0.85,
-            "top_k": 20,
-            "repeat_penalty": 1.0,
-            "presence_penalty": 0.25,
-            "dry_multiplier": 0.8,
-            "dry_base": 1.75,
-            "dry_allowed_length": 3,
-            "dry_penalty_last_n": 256,
-            "max_tokens": int(self.cfg.get("max_tokens", 2560)),
-            "stream": True,
-        }
+        body = payload(request, self.cfg, stream=True)
         req = urllib.request.Request(
             url,
-            data=json.dumps(payload).encode("utf-8"),
+            data=json.dumps(body).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
         t0 = time.time()
-        tok_n = 0
+        generated = []
+        finish = None
         try:
             with NO_PROXY_OPENER.open(req, timeout=300) as resp:
                 for raw in resp:
@@ -370,12 +329,23 @@ class AsmAssistantApp:
                     if data_str == "[DONE]":
                         break
                     chunk = json.loads(data_str)
+                    finish = chunk["choices"][0].get("finish_reason") or finish
                     delta = chunk["choices"][0].get("delta", {}).get("content", "")
                     if delta:
-                        tok_n += 1
+                        generated.append(delta)
                         self.ui_queue.put(("token", delta))
             dt = max(0.01, time.time() - t0)
-            self.ui_queue.put(("done", f"生成完成（耗时 {dt:.1f}s，纯离线 127.0.0.1），建议点击“JWasm 实时汇编检查”验证。"))
+            status = "已停止" if self.stop_flag.is_set() else (
+                "生成完成" if finish == "stop" else "回答可能不完整，请检查长度或分段提问")
+            reply = annotated_reply("".join(generated))
+            self.ui_queue.put(("annotated", reply))
+            code = extract_asm_code(reply)
+            if code and request[0] in ("编程", "纠错"):
+                notes = diagnostics(code, self.last_question, reply.replace(code, ""))
+                if notes:
+                    status = "发现需要核对的问题"
+                    self.ui_queue.put(("token", "\n\n【程序检查】\n" + "\n".join(notes)))
+            self.ui_queue.put(("done", f"{status}（耗时 {dt:.1f}s）"))
         except Exception as e:
             self.ui_queue.put(("done", f"推理中断或出错：{e}"))
 
@@ -391,6 +361,10 @@ class AsmAssistantApp:
                         self.btn_gen.config(state=tk.NORMAL)
                     else:
                         messagebox.showerror("模型引擎启动提示", msg)
+                elif kind == "annotated":
+                    self.output_box.delete("1.0", tk.END)
+                    self.output_box.insert(tk.END, self.answer_banner + item[1])
+                    self.output_box.see("1.0")
                 elif kind == "token":
                     self.output_box.insert(tk.END, item[1])
                     self.output_box.see(tk.END)
@@ -408,6 +382,9 @@ class AsmAssistantApp:
 
     def _copy_code_only(self):
         code = extract_asm_code(self.output_box.get("1.0", tk.END))
+        if not code:
+            self.status_var.set("未找到完整汇编代码块。")
+            return
         self.root.clipboard_clear()
         self.root.clipboard_append(code)
         self.status_var.set("已复制提取出的 .ASM 代码到剪贴板。")

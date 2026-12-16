@@ -1,5 +1,7 @@
 # 8086 汇编离线编程助手（huibianmoxing）
 
+> **V1.5 更新** · [版本变更、已知问题与完整题面测试](docs/VERSION_HISTORY.md) · [8 题测试明细](docs/v15_results.json)。下文训练和 23 题评测数据来自初始版本。
+
 > 一个可完整装入 **10 GB U 盘**、在**无独显 16 GB 内存的断网 Windows 电脑**上纯本地运行的小参数 8086 汇编语言（MASM / JWasm / DOSBox 0.74）编程助手。
 > 基于本人真实课程课件、扫描版实验教程与实验 2.1 ~ 2.4 源码构建可追溯数据集，在 **Google Colab Pro（L4 24GB）** 上以原生 **BF16 LoRA** 微调 **`Qwen/Qwen3-4B-Instruct-2507`**，合并量化为 `Q4_K_M` GGUF，并配套零依赖桌面界面、本地 BM25 RAG 与 `JWASM.EXE` 实时汇编校验/报错自动修复闭环。
 
@@ -59,7 +61,7 @@ flowchart LR
 | 3 | `0.4275` | `0.3806` |
 | 4 | **`0.3168`** | **`0.3787`** |
 
-> 4 轮验证集 Loss 持续单调下降，零过拟合。
+> 4 轮验证集 Loss 持续下降。19 条验证样本尚不足以排除过拟合。
 
 ### 3. 本地纯 CPU（`-ngl 0 -np 1`）离线评测与便携包验收
 - **23 道未见测试题自动化评测**（详见 [eval_asm_report.json](eval_asm_report.json)）：

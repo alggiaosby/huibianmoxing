@@ -3,9 +3,9 @@
   "server_rel_path": "runtime/llama-server.exe",
   "rag_db_rel_path": "rag_data/rag_index.db",
   "jwasm_rel_path": "tools/JWASM.EXE",
-  "ctx_size": 6144,
+  "ctx_size": 12288,
   "threads": 4,
   "gpu_layers": 0,
-  "temperature": 0.25,
-  "max_tokens": 2560
+  "temperature": 0.15,
+  "max_tokens": 5120
 }

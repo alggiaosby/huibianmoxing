@@ -18,34 +18,43 @@ sys.path.insert(0, str(ROOT / "app"))
 from asm_checker import check_asm_with_jwasm  # noqa: E402
 
 NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-SYSTEM_PROMPT = (
-    "你是一名 16 位 8086 汇编语言（MASM / JWasm / DOSBox 0.74）课程离线编程助手。"
-    "请严格遵守 16 位实模式 8086 指令规范：严禁使用 32 位寄存器（如 EAX/ESI）或非法间址（如 [CX]/[AX]）；"
-    "合理初始化 DS/ES 段寄存器；使用 INT 21H（01H/02H/09H/0AH/4CH）进行 DOS 输入输出；"
-    "字符串以 '$' 结尾；确保代码可由 JWasm/MASM 直接零错误汇编并在 DOSBox 0.74 运行。"
-    "请先给出完整可汇编的 ```asm 代码块，再附上简短实现说明与 DOSBox/DEBUG 验证步骤。"
-)
+from answering import prepare, payload, repair, extract_asm_code
+from rag_engine import LocalRAGEngine, build_rag_db
 
 
-def call_llm(port: int, user_prompt: str, max_tokens: int = 1536) -> tuple[str, float]:
+def evaluation_index(root, samples, db):
+    def read(name):
+        return [json.loads(line) for line in (root / "data/sft" / name).read_text("utf8").splitlines() if line.strip()]
+    held = samples + read("val.jsonl") + read("test_eval.jsonl")
+    ids = {s["id"] for s in held}
+    groups = {s.get("group_id", s["id"]) for s in held}
+    allowed = {s["id"] for s in read("train.jsonl") if s["id"] not in ids
+               and s.get("group_id", s["id"]) not in groups}
+    chunks = root / "data/extracted/rag_chunks.jsonl"
+    curated = root / "data/curated/all_samples.jsonl"
+    if not chunks.exists() or not curated.exists():
+        raise FileNotFoundError("请先提取课件并生成 all_samples.jsonl")
+    build_rag_db(chunks, db, curated, allowed_ids=allowed)
+    rag = LocalRAGEngine(db)
+    def norm(code):
+        return "".join(code.lower().split())
+    answers = {norm(s["reference_code"] if "reference_code" in s else
+                    extract_asm_code(s["messages"][-1]["content"])) for s in held
+               if "reference_code" in s or "messages" in s}
+    for d in rag.docs:
+        if norm(d["text"]) in answers:
+            raise ValueError("评测库命中保留集答案：" + d["source_file"])
+    return rag
+
+
+def call_llm(port, request, cfg):
     url = f"http://127.0.0.1:{port}/v1/chat/completions"
-    body = {
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ],
-        "temperature": 0.2,
-        "top_p": 0.85,
-        "top_k": 20,
-        "repeat_penalty": 1.08,
-        "max_tokens": max_tokens,
-        "stream": False,
-    }
+    body = payload(request, cfg)
     req = urllib.request.Request(
         url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"}
     )
     t0 = time.time()
-    with NO_PROXY_OPENER.open(req, timeout=300) as resp:
+    with NO_PROXY_OPENER.open(req, timeout=900) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     dt = max(0.01, time.time() - t0)
     content = data["choices"][0]["message"]["content"]
@@ -53,53 +62,38 @@ def call_llm(port: int, user_prompt: str, max_tokens: int = 1536) -> tuple[str, 
     return content, (toks / dt if toks else 0.0)
 
 
-def extract_code(text: str) -> str:
-    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
-    blocks = re.findall(r"```[a-zA-Z0-9_+-]*\r?\n(.*?)```", cleaned, flags=re.DOTALL)
-    return max(blocks, key=len).strip() if blocks else cleaned.strip()
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--test_file", default=str(ROOT / "data" / "sft" / "test_eval.jsonl"))
     ap.add_argument("--port", type=int, default=18080)
     ap.add_argument("--try_fix", action="store_true", help="汇编失败时是否自动将 JWasm 报错反馈给模型修复 1 次")
-    ap.add_argument("--out", default=str(ROOT / "eval_asm_report.json"))
+    ap.add_argument("--out", default=str(ROOT / "eval_asm_v11.json"))
     args = ap.parse_args()
 
     jwasm = ROOT / "tools" / "JWASM.EXE"
     samples = [json.loads(ln) for ln in Path(args.test_file).read_text(encoding="utf-8").splitlines() if ln.strip()]
     rows = []
 
+    cfg = json.loads((ROOT / "app_config.json").read_text("utf8"))
+    rag = evaluation_index(ROOT, samples, ROOT / "rag_data/rag_eval.db")
     for s in samples:
-        if s.get("topic") == "jwasm_bugfix":
-            prompt = s["instruction"].strip()
-        elif s.get("rag_context"):
-            prompt = (
-                "【本地汇编课程参考资料（请遵守其中的实验要求与 DOS 调用规范，针对题目编写完整可汇编代码）】\n"
-                f"{s['rag_context']}\n\n【实验题目】\n{s['instruction'].strip()}"
-            )
-        else:
-            prompt = f"【实验题目】\n{s['instruction'].strip()}"
-        reply, tps = call_llm(args.port, prompt)
-        code = extract_code(reply)
+        request, sources = prepare(s["instruction"], rag)
+        reply, tps = call_llm(args.port, request, cfg)
+        code = extract_asm_code(reply)
         chk = check_asm_with_jwasm(code, jwasm)
 
         fix_ok = chk["ok"]
         fix_err = ""
         if (not chk["ok"]) and args.try_fix:
-            fix_prompt = (
-                f"【原实验题目】\n{s['instruction']}\n\n【上一次生成的 8086 汇编代码】\n```asm\n{code[:6000]}\n```\n\n"
-                f"【JWasm 汇编器报错信息】\n{chk['message'][:1200]}\n\n"
-                "请精准修复上述汇编错误，输出修正后的完整、可直接被 JWasm 零错误汇编的 ```asm 代码，并简述修改点。"
-            )
-            reply2, _ = call_llm(args.port, fix_prompt)
-            chk2 = check_asm_with_jwasm(extract_code(reply2), jwasm)
+            fix_prompt = repair(s["instruction"], code, chk["message"])
+            reply2, _ = call_llm(args.port, fix_prompt, cfg)
+            chk2 = check_asm_with_jwasm(extract_asm_code(reply2), jwasm)
             fix_ok = chk2["ok"]
             fix_err = chk2["message"] if not fix_ok else ""
 
         rows.append({
             "id": s["id"],
+            "sources": sources,
             "topic": s.get("topic"),
             "assemble_at_1": chk["ok"],
             "assemble_after_fix": fix_ok,
