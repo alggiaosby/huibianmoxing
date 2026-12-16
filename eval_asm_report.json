@@ -1,0 +1,238 @@
+{
+  "total": 23,
+  "assemble_at_1": 0.3043,
+  "assemble_after_fix": 0.4348,
+  "avg_tps": 12.39,
+  "details": [
+    {
+      "id": "fix_12_cmp_mem_mem",
+      "topic": "jwasm_bugfix",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 11.21,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_zb_qkqmy\\TEST.ASM(15) : Error A2049: Invalid instruction operands",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_u9wzn9gq\\TEST.ASM(15) : Error A2049: Invalid instruction operands"
+    },
+    {
+      "id": "fix_14_in_port_gt255",
+      "topic": "jwasm_bugfix",
+      "assemble_at_1": true,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 12.79,
+      "err_1": "",
+      "err_fix": ""
+    },
+    {
+      "id": "fix_15_missing_end_label",
+      "topic": "jwasm_bugfix",
+      "assemble_at_1": true,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 12.54,
+      "err_1": "",
+      "err_fix": ""
+    },
+    {
+      "id": "ch3_bcd_daa_das",
+      "topic": "arithmetic_bcd",
+      "assemble_at_1": false,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 11.56,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_mfh_5h7b\\TEST.ASM(46) : Error A2209: Syntax error: SAS",
+      "err_fix": ""
+    },
+    {
+      "id": "ch5_insert_sorted_array",
+      "topic": "sorting_searching",
+      "assemble_at_1": true,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 12.45,
+      "err_1": "",
+      "err_fix": ""
+    },
+    {
+      "id": "ch5_leap_year",
+      "topic": "branching",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 12.02,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_avl2d5pf\\TEST.ASM(58) : Error A2048: Operands must be the same size: 2 - 1\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_avl2d5pf\\TEST.ASM(68) : Error A2048: Operands must be the same size: 2 - 1\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_avl2d5pf\\",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_gy4fjppa\\TEST.ASM(58) : Error A2048: Operands must be the same size: 2 - 1\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_gy4fjppa\\TEST.ASM(68) : Error A2048: Operands must be the same size: 2 - 1\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_gy4fjppa\\"
+    },
+    {
+      "id": "ch5_matrix_transpose",
+      "topic": "loops_arrays",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 11.91,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_9v6xuxry\\TEST.ASM(4) : Error A2209: Syntax error: ROWS",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_iwqyj0zb\\TEST.ASM(5) : Error A2209: Syntax error: ROWS"
+    },
+    {
+      "id": "ch5_merge_sorted_arrays",
+      "topic": "sorting_searching",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 11.1,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_50m3s9_m\\TEST.ASM(5) : Error A2209: Syntax error: C\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_50m3s9_m\\TEST.ASM(43) : Error A2209: Syntax error: C\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_50m3s9_m\\TEST.ASM(67) : Error A2170: Invalid use of re",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_d7m4iskz\\TEST.ASM(5) : Error A2209: Syntax error: C\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_d7m4iskz\\TEST.ASM(43) : Error A2209: Syntax error: C\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_d7m4iskz\\TEST.ASM(67) : Error A2170: Invalid use of re"
+    },
+    {
+      "id": "ch5_pack_unpack_bcd",
+      "topic": "bitwise_xlat",
+      "assemble_at_1": true,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 10.67,
+      "err_1": "",
+      "err_fix": ""
+    },
+    {
+      "id": "ch5_dot_product",
+      "topic": "loops_arrays",
+      "assemble_at_1": true,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 12.67,
+      "err_1": "",
+      "err_fix": ""
+    },
+    {
+      "id": "ch6_ex63_dec_to_hex",
+      "topic": "radix_conversion",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 12.99,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_ruacoi_h\\TEST.ASM(49) : Error A2102: Symbol not defined : BIN2HEX",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_64xs7w84\\TEST.ASM(51) : Error A2030: Instruction or register not accepted in current CPU mode\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_64xs7w84\\TEST.ASM(63) : Error A2030: Instruction or register not accepted in current CPU mode"
+    },
+    {
+      "id": "ch8_dos_file_write_read",
+      "topic": "io_interrupts",
+      "assemble_at_1": false,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 10.96,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_wxmpv4tz\\TEST.ASM(6) : Error A2209: Syntax error: OUT_HND\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_wxmpv4tz\\TEST.ASM(7) : Error A2209: Syntax error: IN_HND",
+      "err_fix": ""
+    },
+    {
+      "id": "ext_27_abs_signed_array",
+      "topic": "loops_arrays",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 9.7,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_mqbzz3c6\\TEST.ASM(22) : Error A2046: Prefix must be followed by an instruction\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_mqbzz3c6\\TEST.ASM(29) : Error A2028: Instruction prefix not allowed",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_y0uslgpo\\TEST.ASM(22) : Error A2046: Prefix must be followed by an instruction\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_y0uslgpo\\TEST.ASM(29) : Error A2028: Instruction prefix not allowed"
+    },
+    {
+      "id": "ext_32_count_words_and_lines",
+      "topic": "exp2_3_char_count",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "COM",
+      "tps": 11.07,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_l1nslufj\\TEST.ASM(6) : Error A2209: Syntax error: 'CRLF$'\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_l1nslufj\\TEST.ASM(7) : Error A2209: Syntax error: 'More text here...$'\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_l1nslufj\\TEST.ASM(8) : Error A",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_c1xsp06g\\TEST.ASM(6) : Error A2209: Syntax error: 'CRLF$'\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_c1xsp06g\\TEST.ASM(7) : Error A2209: Syntax error: 'More text here...$'\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_c1xsp06g\\TEST.ASM(8) : Error A"
+    },
+    {
+      "id": "ext_15_digit_histogram",
+      "topic": "exp2_3_char_count",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 14.39,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_llmx53wl\\TEST.ASM(1) : Error A2097: Backquote missing: `\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_llmx53wl\\TEST.ASM(32) : Error A2048: Operands must be the same size: 2 - 1\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_llmx53wl\\TEST.ASM(66) : Err",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_2qtr310c\\TEST.ASM(32) : Error A2048: Operands must be the same size: 2 - 1\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_2qtr310c\\TEST.ASM(83) : Error A2209: Syntax error: LOOP_UDIV_B\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_2qtr310c\\TEST.ASM(86)"
+    },
+    {
+      "id": "ext_05_gray_code_table",
+      "topic": "bitwise_xlat",
+      "assemble_at_1": true,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 13.82,
+      "err_1": "",
+      "err_fix": ""
+    },
+    {
+      "id": "ext_17_irpc_table_macro",
+      "topic": "macros",
+      "assemble_at_1": true,
+      "assemble_after_fix": true,
+      "mode": "EXE",
+      "tps": 12.93,
+      "err_1": "",
+      "err_fix": ""
+    },
+    {
+      "id": "ext_18_find_min_with_index",
+      "topic": "sorting_searching",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 13.83,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_lxcks8vd\\TEST.ASM(24) : Error A2209: Syntax error: DW\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_lxcks8vd\\TEST.ASM(25) : Error A2048: Operands must be the same size: 1 - 2\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_lxcks8vd\\TEST.ASM(40) : Error ",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_i5s718e2\\TEST.ASM(24) : Error A2209: Syntax error: DW\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_i5s718e2\\TEST.ASM(40) : Error A2048: Operands must be the same size: 1 - 2\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_i5s718e2\\TEST.ASM(47) : Error "
+    },
+    {
+      "id": "ext_07_com_psp_cmdline",
+      "topic": "io_interrupts",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "COM",
+      "tps": 11.72,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_i6n122m6\\TEST.ASM(13) : Error A2069: Segment, group or segment register expected",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_0ha1b8z3\\TEST.ASM(13) : Error A2069: Segment, group or segment register expected"
+    },
+    {
+      "id": "ext_16_remove_digits_str",
+      "topic": "string_ops",
+      "assemble_at_1": false,
+      "assemble_after_fix": true,
+      "mode": "COM",
+      "tps": 13.53,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_dggntv4c\\TEST.ASM(53) : Error A2049: Invalid instruction operands",
+      "err_fix": ""
+    },
+    {
+      "id": "lab22_var_count_occ",
+      "topic": "exp2_2_string_search",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 13.21,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_chozi2yf\\TEST.ASM(12) : Error A2076: Initializer magnitude too large for specified size\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_chozi2yf\\TEST.ASM(47) : Error A2049: Invalid instruction operands\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_chozi",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_c4561fnu\\TEST.ASM(47) : Error A2049: Invalid instruction operands\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_c4561fnu\\TEST.ASM(49) : Error A2049: Invalid instruction operands\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_c4561fnu\\TEST.ASM(57) : Err"
+    },
+    {
+      "id": "lab23_var_freq_az",
+      "topic": "exp2_3_char_count",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 14.36,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_lhyei7yd\\TEST.ASM(38) : Error A2048: Operands must be the same size: 2 - 1\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_lhyei7yd\\TEST.ASM(39) : Error A2238: Instruction form requires 80386\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_lhyei7yd\\TEST.A",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_n43cecnd\\TEST.ASM(38) : Error A2048: Operands must be the same size: 2 - 1\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_n43cecnd\\TEST.ASM(39) : Error A2238: Instruction form requires 80386\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_n43cecnd\\TEST.A"
+    },
+    {
+      "id": "str_strip_leading_zeros_hex",
+      "topic": "radix_conversion",
+      "assemble_at_1": false,
+      "assemble_after_fix": false,
+      "mode": "EXE",
+      "tps": 13.44,
+      "err_1": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_0gzdgxxu\\TEST.ASM(3) : Error A2209: Syntax error: AX\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_0gzdgxxu\\TEST.ASM(4) : Error A2209: Syntax error: BX\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_0gzdgxxu\\TEST.ASM(5) : Error A2209: Syntax error: CX\n",
+      "err_fix": "C:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_hiup5oei\\TEST.ASM(3) : Error A2209: Syntax error: AX\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_hiup5oei\\TEST.ASM(4) : Error A2209: Syntax error: BX\nC:\\Users\\SONGBO~1\\AppData\\Local\\Temp\\jwasm_chk_hiup5oei\\TEST.ASM(5) : Error A2209: Syntax error: CX\n"
+    }
+  ]
+}

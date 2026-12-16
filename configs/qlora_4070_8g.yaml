@@ -1,0 +1,30 @@
+# configs/qlora_4070_8g.yaml
+# 专为你的 RTX 4070 Laptop (8GB VRAM, Ada Lovelace 原生 BF16) + 32GB 内存优化
+# 主力推荐：Qwen/Qwen2.5-Coder-3B-Instruct（16GB 纯 CPU 目标机稳跑且 8086 汇编逻辑更强）
+# 若想进一步提速纯 CPU 推理或追求更宽松显存，只需把 model_name 改为 Qwen/Qwen2.5-Coder-1.5B-Instruct
+model_name: "Qwen/Qwen2.5-Coder-3B-Instruct"
+train_file: "data/sft/train.jsonl"
+val_file: "data/sft/val.jsonl"
+output_dir: "work_models/lora_adapter_3b"
+
+max_seq_len: 1536
+num_train_epochs: 4
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 1.5e-4
+warmup_ratio: 0.06
+logging_steps: 5
+eval_steps: 20
+save_steps: 20
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules:
+  - "q_proj"
+  - "k_proj"
+  - "v_proj"
+  - "o_proj"
+  - "gate_proj"
+  - "up_proj"
+  - "down_proj"

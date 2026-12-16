@@ -1,0 +1,42 @@
+{
+  "total_verified_jwasm_ok": 175,
+  "total_groups": 171,
+  "train_samples": 133,
+  "val_samples": 19,
+  "test_eval_samples": 23,
+  "train_groups": 129,
+  "val_groups": 19,
+  "test_groups": 23,
+  "core_labs_in_train": [
+    "course_ex21_stock_lookup",
+    "lab21_smascii",
+    "lab22_search",
+    "lab23_count_char",
+    "lab24_phonebook"
+  ],
+  "mode_counts": {
+    "EXE": 162,
+    "COM": 13
+  },
+  "topic_counts": {
+    "exp2_1_ascii_table": 6,
+    "exp2_2_string_search": 7,
+    "exp2_3_char_count": 9,
+    "exp2_4_phone_table": 7,
+    "addressing_modes": 3,
+    "arithmetic_32bit": 4,
+    "arithmetic_signed": 2,
+    "arithmetic_bcd": 5,
+    "branching": 11,
+    "loops_arrays": 27,
+    "sorting_searching": 11,
+    "radix_conversion": 8,
+    "bitwise_xlat": 12,
+    "subroutines": 10,
+    "macros": 7,
+    "io_interrupts": 10,
+    "string_ops": 15,
+    "debug_dosbox": 3,
+    "jwasm_bugfix": 18
+  }
+}

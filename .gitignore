@@ -1,0 +1,34 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+.venv*/
+venv/
+
+# PyInstaller build artifacts & assembled portable USB output (distributed via GitHub Releases)
+build/
+dist/
+dist_usb/
+release_v1.0.0/
+*.spec
+
+# Large GGUF / HF model weights (exceed GitHub 100MB file limit; published in GitHub Releases)
+work_models/
+*.gguf
+*.gguf.part*
+*.safetensors
+*.bin
+
+# Third-party prebuilt llama.cpp binaries (download from ggml-org/llama.cpp releases or our Release shell zip)
+tools/llama-bin/
+tools/*.zip
+
+# Raw intermediate courseware dumps (reproducible locally via scripts/01_extract_asm_materials.py)
+data/extracted/
+rag_data/rag_index.db
+
+# Local verification scratch logs
+verify_usb_labs_report.json
+*.log
+.DS_Store
+Thumbs.db

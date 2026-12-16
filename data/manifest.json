@@ -1,0 +1,191 @@
+[
+  {
+    "source": "course/a1.txt",
+    "sha256": "2d8b3399972f08631434b53d3f818647c4bf19dbc9cbef5a4f3a985c99285fac",
+    "status": "skipped_duplicate_or_binary"
+  },
+  {
+    "source": "course/A2.C.txt",
+    "sha256": "2d04a10a5c5427aa6d577b090c39dc869d5f4f6ee97383898718cf39176f9598",
+    "status": "extracted",
+    "sections": 1
+  },
+  {
+    "source": "course/debug常用命令简介.txt",
+    "sha256": "2c25683f47a298de5651f854334184a86d8cba709f78a4c2e7909c9d96d56b5e",
+    "status": "extracted",
+    "sections": 1
+  },
+  {
+    "source": "course/ibm+pc+汇编语言程序设计实验教程.pdf",
+    "sha256": "1f336d8601614aceaad280f2b4ec49b6805ae98af6463a9228231afe520c2bb0",
+    "status": "scanned_pdf_manual_transcribed_ch2",
+    "note": "纯扫描版PDF，实验2.1~2.4已转录至 raw_materials/pdf_labs_2_1_to_2_4.md"
+  },
+  {
+    "source": "course/test-float.asm",
+    "sha256": "461e7793db1434734bdac09a8333652206f69c4a40727312fea1cb3099c54038",
+    "status": "extracted",
+    "sections": 1
+  },
+  {
+    "source": "course/汇编0919.ppt",
+    "sha256": "d9e67a769317e95aabbd4b1b2cf3218de40d97e22b9a55bda88f920f9ebb27ca",
+    "status": "skipped_duplicate_or_binary"
+  },
+  {
+    "source": "course/汇编0919.pptx",
+    "sha256": "c40d61b2a1abe91b6083f506649066dcce23522a065a93db9c46ac900414b9ac",
+    "status": "extracted",
+    "sections": 37
+  },
+  {
+    "source": "course/汇编0929.ppt",
+    "sha256": "8612e9ff7f3e0277e8a314a464d50b0f26175119b086638b7b45408d09b85ff2",
+    "status": "skipped_duplicate_or_binary"
+  },
+  {
+    "source": "course/汇编0929.pptx",
+    "sha256": "c4d5e71768205986fefbda3f2dc51f798ddee0f70dc39796950b7f7240f74ace",
+    "status": "extracted",
+    "sections": 49
+  },
+  {
+    "source": "course/汇编1013.ppt",
+    "sha256": "ceb00717d31c48c71c220d552efc1115fa76878ac175d388801a01b0a8074ec1",
+    "status": "extracted",
+    "sections": 21
+  },
+  {
+    "source": "course/汇编1027.ppt",
+    "sha256": "dd585f09b3e0a810e02722bf2c86851a8dd3860b176beff8f3a9ef953539359e",
+    "status": "extracted",
+    "sections": 23
+  },
+  {
+    "source": "course/汇编1103.ppt",
+    "sha256": "4d9460f9997a7e69aae9d1319cb3f3315166b4035528e38cbc41b60450e68b2a",
+    "status": "extracted",
+    "sections": 14
+  },
+  {
+    "source": "course/汇编1117.ppt",
+    "sha256": "3dc2c38c6b1ebbda1647611c4590090209f04240c9768ba64ceb49d39b928fde",
+    "status": "extracted",
+    "sections": 22
+  },
+  {
+    "source": "course/汇编1124(1).ppt",
+    "sha256": "9486ef876653adf57d73252aaf7d3a87621dfbd8292a1e7fb38dbd6b91e20049",
+    "status": "skipped_duplicate_or_binary"
+  },
+  {
+    "source": "course/汇编1124.ppt",
+    "sha256": "85c94453becadac93a637ab2cf0bc1f3ce5d4fc9f4ae7c9a18bab2675c5e9be1",
+    "status": "extracted",
+    "sections": 15
+  },
+  {
+    "source": "course/汇编1208.ppt",
+    "sha256": "0a803706ad95eda87e9efa17eef739a314579bb96435eee695e17806c99f1fcd",
+    "status": "extracted",
+    "sections": 12
+  },
+  {
+    "source": "course/汇编DOSBOX/debug.exe",
+    "sha256": "c9befcefdb105dad314ee2b2383edde5a278aafa828c32b7a1013150cf3dd8ec",
+    "status": "tool_binary"
+  },
+  {
+    "source": "course/汇编DOSBOX/DOSBox0.74-win32-installer.exe",
+    "sha256": "c149cb85f732beb95bf6564d72bdfdd9306f7050edfd9d2cd475420efe3b84fc",
+    "status": "tool_binary"
+  },
+  {
+    "source": "course/汇编一b.ppt",
+    "sha256": "deba7cf46bcd9d448e1fb18fbe00535b27eee6e13ba04b9cf847f5e993cfff2b",
+    "status": "skipped_duplicate_or_binary"
+  },
+  {
+    "source": "course/汇编一b2.ppt",
+    "sha256": "600e9873038c72d088081c8b818c9fd68a5f8e21771ed90a26a17a008146fd56",
+    "status": "skipped_duplicate_or_binary"
+  },
+  {
+    "source": "course/汇编一b3.ppt",
+    "sha256": "45a2a40ada718f35c44c93fc4c9d322d1b3d225a012046dd9cfc59be68dd14dd",
+    "status": "skipped_duplicate_or_binary"
+  },
+  {
+    "source": "course/汇编一b3.pptx",
+    "sha256": "affc791e65ca6d1272e63c79a692a1c22712bafa273c677060b894ca1a2fb874",
+    "status": "extracted",
+    "sections": 36
+  },
+  {
+    "source": "course/第七章2.ppt",
+    "sha256": "9b73823d06ccd7552dfa83722747590e3541c7dabf1762ff65ec01dca0dbf639",
+    "status": "extracted",
+    "sections": 32
+  },
+  {
+    "source": "course/第五章2.ppt",
+    "sha256": "25ff190ba15e3ae8e3c0605d2d0e6d2a35b89620a454517690af481fec89e70a",
+    "status": "extracted",
+    "sections": 29
+  },
+  {
+    "source": "course/第八章2.ppt",
+    "sha256": "469d57fe259148b8de8b0beafc775209fd2709ee9eaa9004cb99be5513b2dcad",
+    "status": "extracted",
+    "sections": 30
+  },
+  {
+    "source": "raw_materials/my_labs/exp2_1_guide.md",
+    "sha256": "e92a9b81a31520d190a35b9b085ac2515465ce501096a9d4f534bbfc533fc4c6",
+    "status": "extracted",
+    "sections": 7
+  },
+  {
+    "source": "raw_materials/my_labs/exp2_1_SMASCII.ASM",
+    "sha256": "23856c920822240e0880f8b6df24a556434c9d07546a1e27b798cc4b56de5f60",
+    "status": "extracted",
+    "sections": 1
+  },
+  {
+    "source": "raw_materials/my_labs/exp2_2_2_3_report.md",
+    "sha256": "cb8f8cf656fe4d6ac6467d12e6b593797c73e55c5be99e8c79323bf586ca4999",
+    "status": "extracted",
+    "sections": 4
+  },
+  {
+    "source": "raw_materials/my_labs/exp2_2_SEARCH.ASM",
+    "sha256": "176ea877692f0194ee5f2f308edf0d18040673d5831a15accb6eb04d8b787ae6",
+    "status": "extracted",
+    "sections": 1
+  },
+  {
+    "source": "raw_materials/my_labs/exp2_3_COUNT.ASM",
+    "sha256": "2a91c9e412a3c937de4921eed816c09bd0130f736c00dd6277f19750b8fa1ee0",
+    "status": "extracted",
+    "sections": 1
+  },
+  {
+    "source": "raw_materials/my_labs/exp2_4_guide.md",
+    "sha256": "49fd479c1dfd0a8c317734f15f863ef66aa49e583472b8670ec1f99945f24f51",
+    "status": "extracted",
+    "sections": 9
+  },
+  {
+    "source": "raw_materials/my_labs/exp2_4_PHONE.ASM",
+    "sha256": "4ca26c9985bf3cf038caeed732a2479929f87b4fbd1a8306ad78e492610d276d",
+    "status": "extracted",
+    "sections": 1
+  },
+  {
+    "source": "raw_materials/pdf_labs_2_1_to_2_4.md",
+    "sha256": "f919c9a4efd38889542ea97043357329e9edf9c978afd09edc43bb9f4f5034f9",
+    "status": "extracted",
+    "sections": 5
+  }
+]
