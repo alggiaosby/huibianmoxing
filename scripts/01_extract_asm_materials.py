@@ -5,8 +5,10 @@
 2. 自动跳过重复 PPT 版本与二进制垃圾文件，清洗网页下载残留的 <center>页面执行时间...</center>
 3. 生成可追溯 data/manifest.json（含 SHA256）、data/extracted/rag_chunks.jsonl 与 ppt_asm_snippets.jsonl
 """
+import argparse
 import hashlib
 import json
+import os
 import re
 import struct
 from pathlib import Path
@@ -16,7 +18,7 @@ import olefile
 from pptx import Presentation
 
 ROOT = Path(__file__).resolve().parent.parent
-COURSE_DIR = Path(r"f:\汇编课件")
+DEFAULT_COURSE_DIR = Path(os.environ.get("ASM_COURSE_DIR", r"f:\汇编课件"))
 LOCAL_RAW_DIR = ROOT / "raw_materials"
 OUT_DIR = ROOT / "data" / "extracted"
 MANIFEST_PATH = ROOT / "data" / "manifest.json"
@@ -136,7 +138,7 @@ def extract_legacy_ppt(path: Path) -> List[Dict]:
 
     walk(data, 0, len(data))
 
-    # 过滤母版占位符，每 4 个文本块聚合成一个逻辑页段
+    # 过滤母版占位符，每 5 个文本块聚合成一个逻辑页段
     filtered = []
     for b in blocks:
         b = b.replace("\r", "\n").strip()
@@ -154,6 +156,11 @@ def extract_legacy_ppt(path: Path) -> List[Dict]:
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--course-dir", default=str(DEFAULT_COURSE_DIR), help="原始课件目录（也可通过 ASM_COURSE_DIR 环境变量指定）")
+    args = ap.parse_args()
+    course_dir = Path(args.course_dir)
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
 
@@ -183,12 +190,12 @@ def main():
                     "text": piece,
                 })
 
-    # 1. 扫描 f:\汇编课件（只读）
-    if COURSE_DIR.exists():
-        for p in sorted(COURSE_DIR.rglob("*")):
+    # 1. 扫描原始课件目录（只读）
+    if course_dir.exists():
+        for p in sorted(course_dir.rglob("*")):
             if not p.is_file():
                 continue
-            rel = p.relative_to(COURSE_DIR).as_posix()
+            rel = p.relative_to(course_dir).as_posix()
             ext = p.suffix.lower()
             sha = sha256_file(p)
 

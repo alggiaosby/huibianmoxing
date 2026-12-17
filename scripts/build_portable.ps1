@@ -1,5 +1,8 @@
 ﻿# scripts/build_portable.ps1
 # 组装可直接拷入 10GB U 盘并在 16GB 纯 CPU 断网 Windows 电脑运行的完整便携目录
+param(
+    [string]$OutRoot = "dist_usb\Asm8086Assistant"
+)
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $PSScriptRoot
@@ -7,19 +10,24 @@ Set-Location $Root
 
 $ModelFile = "work_models\gguf\qwen3-4b-asm8086-q4_k_m.gguf"
 $LlamaBinDir = "tools\llama-bin"
-$OutRoot = "dist_usb\Asm8086Assistant"
 
 if (-not (Test-Path $ModelFile)) { throw "未找到量化模型: $ModelFile" }
 if (-not (Test-Path "$LlamaBinDir\llama-server.exe")) { throw "未找到 llama-server.exe: $LlamaBinDir" }
 if (-not (Test-Path "tools\JWASM.EXE")) { throw "未找到 tools\JWASM.EXE" }
 
-Write-Host "1/5 重新构建离线 8086 RAG 索引..."
-python app\rag_engine.py
-if ($LASTEXITCODE -ne 0) { throw "RAG 索引构建失败" }
+Write-Host "1/5 检查并构建离线 8086 RAG 索引..."
+if (Test-Path "data\extracted\rag_chunks.jsonl") {
+    python app\rag_engine.py
+    if ($LASTEXITCODE -ne 0) { throw "RAG 索引构建失败" }
+} elseif (Test-Path "rag_data\rag_index.db") {
+    Write-Warning "未找到 data\extracted\rag_chunks.jsonl，保留现有 rag_data\rag_index.db（避免覆盖丢失课件切块）。"
+} else {
+    throw "缺少 data\extracted\rag_chunks.jsonl 与 rag_data\rag_index.db，请先运行 python scripts\01_extract_asm_materials.py"
+}
 
 Write-Host "2/5 使用 PyInstaller (--onedir) 打包桌面界面..."
-if (Test-Path "build") { Remove-Item -Recurse -Force "build" }
-if (Test-Path "dist") { Remove-Item -Recurse -Force "dist" }
+if (Test-Path "build\Asm8086Assistant") { Remove-Item -Recurse -Force "build\Asm8086Assistant" }
+if (Test-Path "dist\Asm8086Assistant") { Remove-Item -Recurse -Force "dist\Asm8086Assistant" }
 pyinstaller --noconfirm --onedir --windowed `
     --name "Asm8086Assistant" `
     --paths "app" `
@@ -44,19 +52,25 @@ Copy-Item -Force "tools\JWASM.EXE" "$OutRoot\tools\"
 Copy-Item -Force $ModelFile "$OutRoot\models\"
 Copy-Item -Force "rag_data\rag_index.db" "$OutRoot\rag_data\"
 
-Write-Host "4/5 生成 app_config.json 与双击启动入口..."
+Write-Host "4/5 同步 app_config.json 与双击启动入口..."
 $ModelName = Split-Path $ModelFile -Leaf
-$Cfg = @{
-    model_rel_path  = "models/$ModelName"
-    server_rel_path = "runtime/llama-server.exe"
-    rag_db_rel_path = "rag_data/rag_index.db"
-    jwasm_rel_path  = "tools/JWASM.EXE"
-    ctx_size        = 6144
-    threads         = 4
-    gpu_layers      = 0
-    temperature     = 0.25
-    max_tokens      = 2560
-} | ConvertTo-Json
+if (Test-Path "app_config.json") {
+    $CfgObj = Get-Content -Raw -Encoding UTF8 "app_config.json" | ConvertFrom-Json
+    $CfgObj.model_rel_path = "models/$ModelName"
+    $Cfg = $CfgObj | ConvertTo-Json
+} else {
+    $Cfg = @{
+        model_rel_path  = "models/$ModelName"
+        server_rel_path = "runtime/llama-server.exe"
+        rag_db_rel_path = "rag_data/rag_index.db"
+        jwasm_rel_path  = "tools/JWASM.EXE"
+        ctx_size        = 12288
+        threads         = 4
+        gpu_layers      = 0
+        temperature     = 0.15
+        max_tokens      = 5120
+    } | ConvertTo-Json
+}
 [System.IO.File]::WriteAllText((Join-Path (Resolve-Path $OutRoot) "app_config.json"), $Cfg, (New-Object System.Text.UTF8Encoding($false)))
 
 $BatContent = @"

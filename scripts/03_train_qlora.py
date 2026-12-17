@@ -128,6 +128,13 @@ def main():
     val_ds = ChatSFTDataset(ROOT / cfg["val_file"], tokenizer, cfg["max_seq_len"])
     out_dir = ROOT / cfg["output_dir"]
 
+    total_steps = max(
+        1,
+        (len(train_ds) * cfg["num_train_epochs"])
+        // max(1, cfg["per_device_train_batch_size"] * cfg["gradient_accumulation_steps"]),
+    )
+    warmup_steps = int(cfg["warmup_steps"]) if "warmup_steps" in cfg else max(1, int(total_steps * float(cfg.get("warmup_ratio", 0.06))))
+
     args = TrainingArguments(
         output_dir=str(out_dir),
         num_train_epochs=cfg["num_train_epochs"],
@@ -135,7 +142,7 @@ def main():
         per_device_eval_batch_size=1,
         gradient_accumulation_steps=cfg["gradient_accumulation_steps"],
         learning_rate=float(cfg["learning_rate"]),
-        warmup_steps=int(cfg.get("warmup_steps", 5)),
+        warmup_steps=warmup_steps,
         lr_scheduler_type="cosine",
         logging_steps=cfg["logging_steps"],
         eval_strategy="steps" if len(val_ds) > 0 else "no",

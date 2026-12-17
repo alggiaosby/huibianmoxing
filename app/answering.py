@@ -34,7 +34,7 @@ def classify(q):
         return "计算"
     if re.search(r"什么|为什么|解释|区别|如何理解|怎么用|怎样理解|原理|含义|定义|能否|[?？]", q):
         return "概念"
-    if re.search(r"实验\s*\d|程序|实现|输出|显示|排序|统计|查找|EXE|COM\b|汇编代码", q, re.I):
+    if re.search(r"实验\s*\d|程序|实现|输出|显示|排序|统计|查找|输入|键入|读入|判断.*是否|EXE|(?<![A-Za-z])COM(?![A-Za-z])|汇编代码", q, re.I):
         return "编程"
     return "概念"
 
@@ -43,7 +43,7 @@ def prepare(q, rag=None, fmt="", task="自动"):
     task = classify(q) if task == "自动" else task
     system = "你是8086实模式课程助教，使用16位 MASM/JWasm 和 DOSBox。用中文回答，依据相关资料，条件不足时说明。"+TASKS[task]
     if task in ("编程", "纠错"):
-        system += "\n" + IO_RULES + "每行按指令实际效果添加中文注释，指出操作数、标志和跳转条件。不确定时写明依赖条件。说明只引用实际生成的代码，不宣称运行验证成功。"
+        system += "\n" + IO_RULES + "代码须严格遵守16位8086规范并可直接通过 JWasm 汇编；说明只引用实际生成的代码，不宣称运行验证成功。"
     context, sources = [], []
     if task in ("概念", "计算", "读程序"):
         words = set(re.findall(r"[A-Z0-9]+", q.upper()))
@@ -52,7 +52,7 @@ def prepare(q, rag=None, fmt="", task="自动"):
         if "21H" in words:
             if "9H" in words:
                 words.add("09H")
-            if re.search(r"(?<![A-Z0-9=])AH\s*功能", q.upper()):
+            if re.search(r"(?<![A-Z0-9=])0?AH\s*功能(?!号)", q.upper()):
                 words.add("0AH")
         facts = [v for k,v in FACTS.items() if (k in words or (not k.isascii() and k in q))
                  and (k not in ("0AH","09H") or "21H" in words)]
@@ -60,7 +60,7 @@ def prepare(q, rag=None, fmt="", task="自动"):
             system += "\n课程要点（只使用与问题相关的部分）\n" + "\n".join(facts)
             sources.append("内置知识点")
     if rag and task != "纠错":
-        specs, codes = rag.retrieve_hybrid(q, code_k=int(task == "编程"))
+        specs, codes = rag.retrieve_hybrid(q, code_k=int(task == "编程"), prefer_fmt=fmt)
         for h in specs + codes:
             if h in specs and "内置知识点" in sources:
                 continue
@@ -77,7 +77,13 @@ def prepare(q, rag=None, fmt="", task="自动"):
 
 
 def repair(q, code, error):
-    return prepare(f"原题：{q}\n```asm\n{code}\n```\nJWasm 报错：\n{error}", task="纠错")[0]
+    body = (
+        f"【原实验题目】\n{q}\n\n"
+        f"【上一次生成的 8086 汇编代码】\n```asm\n{code}\n```\n\n"
+        f"【JWasm 汇编器报错信息】\n{error}\n\n"
+        "请精准修复上述汇编错误，输出修正后的完整、可直接被 JWasm 零错误汇编的 ```asm 代码，并简述修改点。"
+    )
+    return prepare(body, task="纠错")[0]
 
 
 def payload(request, cfg, stream=False):

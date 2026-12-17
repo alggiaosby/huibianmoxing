@@ -21,6 +21,24 @@ ASM_TOKEN_RE = re.compile(
 )
 CJK_RE = re.compile(r"[\u4e00-\u9fff]+")
 
+# 通用编程题干样板词（用于过滤无关串题，避免仅因都含 INT 21H / 0AH / 字符串而误召回 SEARCH 等实验）
+GENERIC_QUERY_TERMS = {
+    "什么", "怎么", "如何", "解释", "区别", "一个", "程序", "编写", "汇编", "8086", "16",
+    "exe", "com", "dos", "masm", "jwasm", "dosbox", "完整", "代码", "数据段", "代码段",
+    "堆栈段", "栈段", "包含", "要求", "使用", "实现", "输出", "显示", "输入", "键盘",
+    "屏幕", "屏幕上", "回车", "结束", "返回", "结果", "十进制", "字符", "字符串", "一串",
+    "一行", "注释", "关键", "指令", "添加", "缓冲区", "与母题", "母题", "一样", "最后",
+    "形式", "其中", "所有", "语言", "实模式", "格式", "int 21h", "21h", "0ah", "ah",
+    "09h", "02h", "01h", "4ch", "16位",
+}
+
+# 未显式指明“实验 2.x”时，各实验规范被召回所需的领域主题词（防止仅靠通用 DOS I/O 样板词误召回）
+LAB_SPEC_GATES = {
+    "实验 2.1": {"ascii", "smascii", "10h", "ffh", "100h", "表格", "15行", "16列"},
+    "实验 2.2": {"search", "查找", "匹配", "子串", "关键字", "cmpsb", "repz", "repe", "no match"},
+    "实验 2.3": {"count_char", "letter", "digit", "other", "分类", "统计", "计数", "个数", "元音", "单词", "频率", "字母", "数字"},
+    "实验 2.4": {"phone", "tel_tab", "电话", "号码", "人名", "冒泡", "排序", "折半", "二分", "通讯录", "电话簿"},
+}
 CATEGORY_BOOST = {
     "lab_spec": 1.35,
     "verified_asm_ref": 1.25,
@@ -31,6 +49,16 @@ CATEGORY_BOOST = {
     "course_asm": 1.00,
     "my_lab_asm": 0.90,
 }
+
+
+def _public_doc(doc: Dict, score: float) -> Dict:
+    return {
+        "score": round(score, 2),
+        "category": doc["category"],
+        "source_file": doc["source_file"],
+        "location": doc["location"],
+        "text": doc["text"],
+    }
 
 
 def tokenize(text: str) -> List[str]:
@@ -163,6 +191,7 @@ class LocalRAGEngine:
         min_score: float = 2.0,
         include_categories: tuple | None = None,
         exclude_categories: tuple = (),
+        doc_filter=None,
     ) -> List[Dict]:
         if not self.docs:
             return []
@@ -178,6 +207,8 @@ class LocalRAGEngine:
                 continue
             if cat in exclude_categories:
                 continue
+            if doc_filter is not None and not doc_filter(doc):
+                continue
             score = 0.0
             dl = doc["doc_len"]
             tf_map = doc["tf"]
@@ -192,16 +223,7 @@ class LocalRAGEngine:
             if score >= min_score:
                 scored.append((score, doc))
         scored.sort(key=lambda x: x[0], reverse=True)
-        return [
-            {
-                "score": round(s, 2),
-                "category": d["category"],
-                "source_file": d["source_file"],
-                "location": d["location"],
-                "text": d["text"],
-            }
-            for s, d in scored
-        ]
+        return [_public_doc(d, s) for s, d in scored]
 
     def retrieve(
         self,
@@ -209,8 +231,14 @@ class LocalRAGEngine:
         top_k: int = 3,
         min_score: float = 2.0,
         exclude_categories: tuple = ("my_lab_asm", "verified_asm_ref"),
+        doc_filter=None,
     ) -> List[Dict]:
-        return self._score_docs(query, min_score=min_score, exclude_categories=exclude_categories)[:top_k]
+        return self._score_docs(
+            query,
+            min_score=min_score,
+            exclude_categories=exclude_categories,
+            doc_filter=doc_filter,
+        )[:top_k]
 
     def retrieve_hybrid(
         self,
@@ -220,6 +248,7 @@ class LocalRAGEngine:
         min_spec_score: float = 3.5,
         min_code_score: float = 4.5,
         max_code_chars: int = 5500,
+        prefer_fmt: str = "",
     ) -> Tuple[List[Dict], List[Dict]]:
         """返回 (课程规范命中列表, 最相近的已验证8086代码范例列表)。"""
         from dos_io import single_case
@@ -233,26 +262,65 @@ class LocalRAGEngine:
                      and d["location"].startswith("实验 2."+n)]
             codes = [d for d in self.docs if d["chunk_id"].startswith("ref::lab2"+n+"_orig")
                      and len(d["text"]) <= max_code_chars]
-            if "COM" in query.upper():
+            if not codes:
+                codes = [d for d in self.docs if d["chunk_id"].startswith("ref::lab2"+n+"_var")
+                         and len(d["text"]) <= max_code_chars]
+            fmt_hint = (prefer_fmt + " " + query).upper()
+            want_com = bool(re.search(r"(?<![A-Z])COM(?![A-Z])", fmt_hint))
+            want_exe = bool(re.search(r"(?<![A-Z])EXE(?![A-Z])", fmt_hint)) and not want_com
+            if want_com:
                 codes.sort(key=lambda d: "_com" not in d["chunk_id"])
-            return ([dict(d, score=100.) for d in specs[:spec_k]],
-                    [dict(d, score=100.) for d in codes[:code_k]])
+            elif want_exe:
+                codes.sort(key=lambda d: "_com" in d["chunk_id"])
+            return ([_public_doc(d, 100.0) for d in specs[:spec_k]],
+                    [_public_doc(d, 100.0) for d in codes[:code_k]])
 
-        terms = {t for t in tokenize(query) if len(t) > 1 and t not in
-                 {"什么","怎么","如何","解释","区别","一个","程序","编写","汇编","8086","16","exe","com"}}
-        anchors = terms & {"mov","lea","cf","of","int 21h","0ah","09h","div","idiv","push","pop"}
-        def relevant(doc):
-            tokens = set(tokenize(doc["text"] + " " + doc["location"]))
-            return anchors <= tokens if anchors else bool(terms & tokens)
+        raw_tokens = set(tokenize(query))
+        terms = {t for t in raw_tokens if len(t) > 1 and t not in GENERIC_QUERY_TERMS}
+        # 仅在非编程问答（code_k == 0）时使用指令/标志强锚点；编程题优先按题目内容词匹配
+        anchors = (
+            raw_tokens & {"mov", "lea", "cf", "of", "int 21h", "0ah", "09h", "div", "idiv", "push", "pop"}
+            if code_k == 0
+            else set()
+        )
+        q_lower = query.lower()
 
-        specs = [d for d in self.retrieve(query, top_k=15, min_score=min_spec_score)
-                 if relevant(d)][:spec_k]
+        def lab_gate_ok(doc: Dict) -> bool:
+            if doc["category"] != "lab_spec":
+                return True
+            loc = doc.get("location", "")
+            for prefix, gate_words in LAB_SPEC_GATES.items():
+                if loc.startswith(prefix):
+                    return any(
+                        (w in raw_tokens if w.isascii() and " " not in w else w in q_lower)
+                        for w in gate_words
+                    )
+            return True
+
+        def relevant(doc: Dict) -> bool:
+            if not lab_gate_ok(doc):
+                return False
+            doc_tokens = doc["tf"].keys()
+            if anchors:
+                return anchors <= doc_tokens
+            if terms:
+                return bool(terms & doc_tokens)
+            return bool(raw_tokens & doc_tokens)
+
+        specs = self.retrieve(
+            query,
+            top_k=spec_k,
+            min_score=min_spec_score,
+            doc_filter=relevant,
+        ) if spec_k > 0 else []
         codes = []
         if code_k > 0:
-            candidates = self._score_docs(query, min_score=min_code_score,
-                                          include_categories=("verified_asm_ref",))
-            codes = [c for c in candidates if len(c["text"]) <= max_code_chars
-                     and relevant(c)][:code_k]
+            codes = self._score_docs(
+                query,
+                min_score=min_code_score,
+                include_categories=("verified_asm_ref",),
+                doc_filter=lambda d: len(d["text"]) <= max_code_chars and relevant(d),
+            )[:code_k]
         return specs, codes
 
 

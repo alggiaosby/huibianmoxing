@@ -1,6 +1,6 @@
 # 8086 汇编离线编程助手（huibianmoxing）
 
-> **V1.5 更新** · [版本变更、已知问题与完整题面测试](docs/VERSION_HISTORY.md) · [8 题测试明细](docs/v15_results.json)。下文训练和 23 题评测数据来自初始版本。
+> **V1.6 更新** · [版本变更、已知问题与实测口径](docs/VERSION_HISTORY.md) · [V1.5 8 题测试明细](docs/v15_results.json) · [机房 DOSBox 速查手册](docs/DOSBOX_LAB_GUIDE.md)。下文训练和 23 题评测数据来自初始版本。
 
 > 一个可完整装入 **10 GB U 盘**、在**无独显 16 GB 内存的断网 Windows 电脑**上纯本地运行的小参数 8086 汇编语言（MASM / JWasm / DOSBox 0.74）编程助手。
 > 基于本人真实课程课件、扫描版实验教程与实验 2.1 ~ 2.4 源码构建可追溯数据集，在 **Google Colab Pro（L4 24GB）** 上以原生 **BF16 LoRA** 微调 **`Qwen/Qwen3-4B-Instruct-2507`**，合并量化为 `Q4_K_M` GGUF，并配套零依赖桌面界面、本地 BM25 RAG 与 `JWASM.EXE` 实时汇编校验/报错自动修复闭环。
@@ -90,12 +90,23 @@ flowchart LR
 huibianmoxing/
 ├── README.md                                  # 项目总览与使用文档
 ├── docs/
-│   └── IMPLEMENTATION_GUIDE.md                # 项目想法、6阶段Prompt演进与完整实施步骤手册
+│   ├── VERSION_HISTORY.md                     # V1.0 至 V1.5+ 版本迭代记录、遗留问题与复测方法
+│   ├── v15_results.json                       # V1.5 完整题面 8 题实测明细
+│   ├── IMPLEMENTATION_GUIDE.md                # 项目想法、6阶段Prompt演进与完整实施步骤手册
+│   └── DOSBOX_LAB_GUIDE.md                    # 机房 DOSBox 0.74 便携环境与调试指令速查手册
 ├── app/
 │   ├── main_gui.py                            # 零第三方依赖 Tkinter 桌面界面（离线推理+RAG+JWasm修复闭环）
+│   ├── answering.py                           # 五类题型分流、提示词构建、DRY 采样参数与代码块提取
+│   ├── annotations.py                         # 基于指令静态分析的保守逐行中文注释器
+│   ├── dos_io.py                              # DOS INT 21H 约定与静态程序/说明一致性检查器
+│   ├── range_count.py                         # 四方向可组合单行 0AH 参数化模板引擎
 │   ├── rag_engine.py                          # 零依赖 SQLite BM25 本地汇编检索引擎
 │   └── asm_checker.py                         # 调用 JWASM.EXE 自动判别 EXE/COM 并返回实时编译结果
-├── app_config.json                            # 本地离线推理与界面默认配置
+├── examples/
+│   ├── COUNT_AX.ASM                           # 单行范围计数 (a~x) 模板示例源码
+│   └── UPPER.ASM                              # 单字符小写转大写参考源码
+├── tests/                                     # 题型分流、注释/DOS检查、模板引擎与 RAG 回归单元测试
+├── app_config.json                            # 本地离线推理与界面默认配置 (ctx=12288, max_tokens=5120)
 ├── configs/
 │   ├── colab_qwen3_4b.yaml                    # Colab Pro Qwen3-4B BF16 LoRA 训练配置
 │   └── qlora_4070_8g.yaml                     # 本机 8GB 显存备用 QLoRA 配置

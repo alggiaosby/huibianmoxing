@@ -9,26 +9,54 @@ BRANCH = {
     'JO':'OF=1', 'JNO':'OF=0', 'JCXZ':'CX=0', 'JP JPE':'PF=1', 'JNP JPO':'PF=0'
 }
 DOS = {1:'读一个字符到 AL 并回显', 2:'输出 DL 中的字符，不解引用 DX',
+       7:'读一个字符到 AL，不回显且不检 Ctrl+C',
+       8:'读一个字符到 AL，不回显',
        9:'从 DS:DX 输出到第一个 $，缺少结束符时可能越界',
        10:'按 DS:DX 缓冲区容量输入，长度写到 +1，字符从 +2 开始',
-       8:'读一个字符到 AL，不回显', 76:'结束程序，AL 为退出码'}
+       0x25:'设置 AL 号中断向量为 DS:DX', 0x2A:'获取系统日期到 CX/DX',
+       0x2C:'获取系统时间到 CX/DX', 0x35:'读取 AL 号中断向量到 ES:BX',
+       0x3C:'按 DS:DX 文件名创建文件，返回句柄到 AX',
+       0x3D:'按 DS:DX 文件名打开文件，返回句柄到 AX',
+       0x3E:'关闭 BX 对应的文件句柄',
+       0x3F:'从句柄 BX 读 CX 字节到 DS:DX',
+       0x40:'将 DS:DX 处 CX 字节写入句柄 BX',
+       76:'结束程序，AL 为退出码'}
 SIMPLE = {'CLD':'清 DF，串操作后索引递增','STD':'置 DF，串操作后索引递减',
           'CBW':'将 AL 符号扩展到 AX','CWD':'将 AX 符号扩展到 DX:AX',
-          'CLC':'清除 CF','STC':'置 CF 为 1', 'NOP':'空操作',
+          'CLC':'清除 CF','STC':'置 CF 为 1','CMC':'将 CF 取反',
+          'CLI':'关可屏蔽中断（清 IF）','STI':'开可屏蔽中断（置 IF）',
+          'NOP':'空操作','HLT':'处理器暂停，等待中断','IRET':'从中断返回，恢复 IP、CS 和标志',
+          'LAHF':'将标志低字节送入 AH','SAHF':'用 AH 恢复标志低字节',
+          'DAA':'对加法后的 AL 做压缩 BCD 调整','DAS':'对减法后的 AL 做压缩 BCD 调整',
+          'AAA':'对加法后的 AL 做非压缩 BCD 调整','AAS':'对减法后的 AL 做非压缩 BCD 调整',
+          'AAM':'将 AL 转为非压缩 BCD（商入 AH、余数入 AL）','AAD':'将 AX 非压缩 BCD 转为二进制送入 AL',
           'PUSHF':'将标志字压栈','POPF':'从栈顶恢复标志字',
           'LODSB':'按默认段从 DS:SI 读一字节到 AL，按 DF 调整 SI',
+          'LODSW':'按默认段从 DS:SI 读一字到 AX，按 DF 调整 SI',
           'STOSB':'将 AL 写入 ES:DI，按 DF 调整 DI',
+          'STOSW':'将 AX 写入 ES:DI，按 DF 调整 DI',
           'MOVSB':'按默认段从 DS:SI 复制字节到 ES:DI，按 DF 调整 SI、DI',
+          'MOVSW':'按默认段从 DS:SI 复制字到 ES:DI，按 DF 调整 SI、DI',
           'CMPSB':'按 DS:[SI] 减 ES:[DI] 设置标志，按 DF 调整 SI、DI',
+          'CMPSW':'按 DS:[SI] 减 ES:[DI] 字比较设置标志，按 DF 调整 SI、DI',
           'SCASB':'按 AL 减 ES:[DI] 设置标志，按 DF 调整 DI',
-          'XLAT':'按默认段用 DS:[BX+AL] 的字节替换 AL'}
+          'SCASW':'按 AX 减 ES:[DI] 设置标志，按 DF 调整 DI',
+          'XLAT':'按默认段用 DS:[BX+AL] 的字节替换 AL',
+          'XLATB':'按默认段用 DS:[BX+AL] 的字节替换 AL'}
 DIRECTIVES = {'SEGMENT':'开始定义段','ENDS':'结束段定义','DB':'按字节定义数据',
               'DW':'按字定义数据','DD':'按双字定义数据','EQU':'定义汇编符号',
               'PROC':'开始定义过程','ENDP':'结束过程定义','MACRO':'开始宏定义',
-              'LABEL':'定义当前位置的类型标号'}
+              'LABEL':'定义当前位置的类型标号','STRUC':'开始定义结构体'}
 META = {'.8086':'选择 8086 指令集','.MODEL':'指定内存模型','.CODE':'进入代码段',
-        '.DATA':'进入数据段','.STACK':'定义栈段','ASSUME':'向汇编器声明段关联，不加载段寄存器',
+        '.DATA':'进入数据段','.DATA?':'进入未初始化数据段','.STACK':'定义栈段',
+        'ASSUME':'向汇编器声明段关联，不加载段寄存器',
         'END':'结束源文件，可指定入口','ORG':'设置汇编位置计数器','ENDM':'结束宏或重复块',
+        'LOCAL':'声明宏内局部标号','EVEN':'按偶地址对齐','ALIGN':'按指定边界对齐',
+        'REPT':'开始固定次数重复汇编块','IRP':'按参数表重复展开汇编块',
+        'IRPC':'按字符序列重复展开汇编块','EXITM':'提前结束当前宏展开',
+        'IF':'条件汇编起始判断','IFB':'参数为空时汇编','IFNB':'参数非空时汇编',
+        'IFDEF':'符号已定义时汇编','IFNDEF':'符号未定义时汇编','ELSE':'条件汇编否则分支',
+        'ENDIF':'结束条件汇编块','TITLE':'设置列表标题','NAME':'指定模块名',
         'PUBLIC':'声明公开符号','EXTRN':'声明外部符号','INCLUDE':'引入源文件'}
 
 def number(s):
@@ -51,9 +79,17 @@ def explain(op, args, ah):
         return f'{a} ← {b} 的值' if '[' not in b else f'读取 {b} 的内容送入 {a}'
     if op == 'LEA':
         return f'把 {b} 的有效偏移地址送入 {a}，不读取该处数据'
+    if op in ('LDS', 'LES'):
+        seg = op[1:]
+        return f'从 {b} 加载偏移地址到 {a}，并加载段地址到 {seg}'
     if op == 'INT':
-        if number(a.upper()) == 33:
+        num = number(a.upper())
+        if num == 33:
             return 'DOS '+(f'AH={ah:02X}H，{DOS[ah]}' if ah in DOS else '调用，具体功能取决于运行时 AH，请核对')
+        if num == 16:
+            return 'BIOS 显示服务中断（INT 10H），功能取决于运行时 AH'
+        if num == 22:
+            return 'BIOS 键盘服务中断（INT 16H），功能取决于运行时 AH'
         return f'调用 {a} 号中断，服务由中断处理程序决定'
     if op == 'CMP':
         return f'按 {a} − {b} 设置标志，不保存差值'
@@ -137,12 +173,20 @@ def annotate(source):
 
 
 def annotated_reply(reply):
-    pattern = r'(?im)(^```(?:asm|assembly|masm|x86asm|nasm)?[ \t]*\r?\n)(.*?)(?=^```[ \t]*\r?$|\Z)'
+    pattern = re.compile(
+        r'(?im)(^```([a-zA-Z0-9_+-]*)[ \t]*\r?\n)(.*?)(^```[ \t]*(?:\r?\n|$)|\Z)',
+        flags=re.S,
+    )
+    asm_langs = {'asm', 'assembly', 'masm', 'x86asm', 'nasm'}
     def block(m):
-        code = m[2]
-        if m[1].strip()=='```' and not re.search(r'(?im)^\s*(?:\.8086|\.model|mov|lea|int|cmp|\w+\s+segment)\b',code):
+        open_fence, lang, code, close_fence = m[1], m[2].lower(), m[3], m[4]
+        if lang and lang not in asm_langs:
             return m[0]
-        return m[1]+annotate(code)
-    if '```' not in reply and re.match(r'(?i)^\s*(?:\.8086|\.model|\w+\s+segment)\b',reply):
+        if not lang and not re.search(
+            r'(?im)^\s*(?:\.8086|\.model|org\s+100h|mov|lea|int|cmp|\w+\s+segment)\b', code
+        ):
+            return m[0]
+        return open_fence + annotate(code) + close_fence
+    if '```' not in reply and re.match(r'(?i)^\s*(?:\.8086|\.model|org\s+100h|\w+\s+segment)\b', reply):
         return annotate(reply)
-    return re.sub(pattern,block,reply,flags=re.S)
+    return pattern.sub(block, reply)

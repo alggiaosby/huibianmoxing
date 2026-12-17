@@ -11,10 +11,10 @@ import atexit
 import json
 import os
 import queue
-import re
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -51,19 +51,58 @@ class LlamaServerManager:
         self.cfg = cfg
         self.port = find_free_port()
         self.proc = None
+        self._stderr_file = None
+        self._stderr_path: Path | None = None
 
-    def start(self) -> tuple[bool, str]:
+    def _resolve_server_and_model(self) -> tuple[Path | None, str | None, str]:
         server_exe = self.base_dir / self.cfg["server_rel_path"]
+        if not server_exe.exists() and not getattr(sys, "frozen", False):
+            dev_exe = self.base_dir / "tools" / "llama-bin" / "llama-server.exe"
+            if dev_exe.exists():
+                server_exe = dev_exe
+        if not server_exe.exists():
+            return None, None, f"找不到离线推理引擎：{server_exe}\n请确认 runtime\\llama-server.exe 存在。"
+
         model_rel = self.cfg["model_rel_path"]
         model_abs = self.base_dir / model_rel
-        if not server_exe.exists():
-            return False, f"找不到离线推理引擎：{server_exe}\n请确认 runtime\\llama-server.exe 存在。"
         if not model_abs.exists():
-            models_dir = self.base_dir / "models"
-            ggufs = sorted(models_dir.glob("*.gguf")) if models_dir.exists() else []
+            search_dirs = [self.base_dir / "models"]
+            if not getattr(sys, "frozen", False):
+                search_dirs.append(self.base_dir / "work_models" / "gguf")
+            ggufs = [p for d in search_dirs if d.exists() for p in sorted(d.glob("*.gguf"))]
             if not ggufs:
-                return False, f"找不到 GGUF 模型文件：{model_abs}\n请将量化后的 .gguf 模型放入 models 目录。"
+                return None, None, f"找不到 GGUF 模型文件：{model_abs}\n请将量化后的 .gguf 模型放入 models 目录。"
             model_rel = ggufs[0].relative_to(self.base_dir).as_posix()
+        return server_exe, model_rel, ""
+
+    def _read_stderr_tail(self, limit: int = 800) -> str:
+        if not self._stderr_path or not self._stderr_path.exists():
+            return ""
+        try:
+            if self._stderr_file:
+                self._stderr_file.flush()
+            return self._stderr_path.read_text(encoding="utf-8", errors="replace")[-limit:].strip()
+        except Exception:
+            return ""
+
+    def _cleanup_stderr(self):
+        if self._stderr_file:
+            try:
+                self._stderr_file.close()
+            except Exception:
+                pass
+            self._stderr_file = None
+        if self._stderr_path:
+            try:
+                self._stderr_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+            self._stderr_path = None
+
+    def start(self) -> tuple[bool, str]:
+        server_exe, model_rel, err_msg = self._resolve_server_and_model()
+        if not server_exe or not model_rel:
+            return False, err_msg
 
         threads = self.cfg.get("threads") or max(2, (os.cpu_count() or 4) // 2)
         cmd = [
@@ -77,11 +116,15 @@ class LlamaServerManager:
             "-ngl", str(self.cfg.get("gpu_layers", 0)),
         ]
         creationflags = 0x08000000 if os.name == "nt" else 0
+        self._cleanup_stderr()
+        tmp = tempfile.NamedTemporaryFile(prefix="llama_srv_", suffix=".log", delete=False)
+        self._stderr_file = tmp
+        self._stderr_path = Path(tmp.name)
         self.proc = subprocess.Popen(
             cmd,
             cwd=str(self.base_dir),
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=self._stderr_file,
             creationflags=creationflags,
         )
         atexit.register(self.stop)
@@ -90,15 +133,19 @@ class LlamaServerManager:
         deadline = time.time() + 120
         while time.time() < deadline:
             if self.proc.poll() is not None:
-                err = self.proc.stderr.read().decode("utf-8", errors="replace") if self.proc.stderr else ""
-                return False, f"推理引擎异常退出（代码 {self.proc.returncode}）：\n{err[-500:]}"
+                err = self._read_stderr_tail()
+                rc = self.proc.returncode
+                self._cleanup_stderr()
+                return False, f"推理引擎异常退出（代码 {rc}）：\n{err or '（无stderr输出，请检查 DLL 或模型完整性）'}"
             try:
                 with NO_PROXY_OPENER.open(url, timeout=2) as resp:
                     if resp.status == 200:
                         return True, f"纯离线就绪 | 127.0.0.1:{self.port} | 模型: {Path(model_rel).name}"
             except Exception:
                 time.sleep(0.5)
-        return False, "模型加载超时（120秒），请检查内存是否充足或改用更小量化模型。"
+        err = self._read_stderr_tail()
+        self.stop()
+        return False, f"模型加载超时（120秒），请检查内存是否充足或改用更小量化模型。\n{err}"
 
     def stop(self):
         if self.proc and self.proc.poll() is None:
@@ -111,12 +158,13 @@ class LlamaServerManager:
                 except Exception:
                     pass
         self.proc = None
+        self._cleanup_stderr()
 
 
 class AsmAssistantApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("8086 汇编助手 V1.5（MASM / DOSBox · 纯本地断网版）")
+        self.root.title("8086 汇编助手 V1.6（MASM / DOSBox · 纯本地断网版）")
         self.root.geometry("1080x780")
 
         self.base_dir = get_base_dir()
@@ -128,6 +176,9 @@ class AsmAssistantApp:
         self.ui_queue: queue.Queue = queue.Queue()
         self.stop_flag = threading.Event()
         self.generating = False
+        self.server_ok = False
+        self._active_resp = None
+        self.answer_banner = ""
         self.last_jwasm_error = ""
         self.last_question = ""
 
@@ -241,7 +292,11 @@ class AsmAssistantApp:
         self.answer_banner = banner
         if banner:
             self.output_box.insert(tk.END, banner)
-        self.status_var.set("正在生成草稿，结束后逐行标注…")
+        task_name = user_prompt[0] if user_prompt else ""
+        if task_name in ("编程", "纠错"):
+            self.status_var.set("正在生成代码草稿，结束后逐行标注…")
+        else:
+            self.status_var.set(f"正在生成【{task_name or '回答'}】…")
         threading.Thread(target=self._stream_inference, args=(user_prompt,), daemon=True).start()
 
     def _on_generate(self):
@@ -258,7 +313,7 @@ class AsmAssistantApp:
             self.check_box.delete("1.0", tk.END)
             self.output_box.delete("1.0", tk.END)
             self.output_box.insert(tk.END, answer)
-            self.status_var.set("已按统计对象和输出方式生成单行计数程序，可用 JWasm 检查。")
+            self.status_var.set("已按题目关键知识点生成预设模板程序，可用 JWasm 检查。")
             return
 
         request, banner = prepare(question, self.rag if self.use_rag_var.get() else None,
@@ -319,6 +374,7 @@ class AsmAssistantApp:
         finish = None
         try:
             with NO_PROXY_OPENER.open(req, timeout=300) as resp:
+                self._active_resp = resp
                 for raw in resp:
                     if self.stop_flag.is_set():
                         break
@@ -337,17 +393,25 @@ class AsmAssistantApp:
             dt = max(0.01, time.time() - t0)
             status = "已停止" if self.stop_flag.is_set() else (
                 "生成完成" if finish == "stop" else "回答可能不完整，请检查长度或分段提问")
-            reply = annotated_reply("".join(generated))
-            self.ui_queue.put(("annotated", reply))
-            code = extract_asm_code(reply)
-            if code and request[0] in ("编程", "纠错"):
-                notes = diagnostics(code, self.last_question, reply.replace(code, ""))
-                if notes:
-                    status = "发现需要核对的问题"
-                    self.ui_queue.put(("token", "\n\n【程序检查】\n" + "\n".join(notes)))
+            raw_reply = "".join(generated)
+            if raw_reply:
+                reply = annotated_reply(raw_reply)
+                self.ui_queue.put(("annotated", reply))
+                code = extract_asm_code(reply)
+                if code and request[0] in ("编程", "纠错"):
+                    notes = diagnostics(code, self.last_question, reply.replace(code, ""))
+                    if notes:
+                        status = "发现需要核对的问题"
+                        self.ui_queue.put(("token", "\n\n【程序检查】\n" + "\n".join(notes)))
             self.ui_queue.put(("done", f"{status}（耗时 {dt:.1f}s）"))
         except Exception as e:
-            self.ui_queue.put(("done", f"推理中断或出错：{e}"))
+            if self.stop_flag.is_set():
+                dt = max(0.01, time.time() - t0)
+                self.ui_queue.put(("done", f"已停止（耗时 {dt:.1f}s）"))
+            else:
+                self.ui_queue.put(("done", f"推理中断或出错：{e}"))
+        finally:
+            self._active_resp = None
 
     def _poll_queue(self):
         try:
@@ -356,6 +420,7 @@ class AsmAssistantApp:
                 kind = item[0]
                 if kind == "server_ready":
                     _, ok, msg = item
+                    self.server_ok = ok
                     self.status_var.set(msg)
                     if ok:
                         self.btn_gen.config(state=tk.NORMAL)
@@ -370,7 +435,8 @@ class AsmAssistantApp:
                     self.output_box.see(tk.END)
                 elif kind == "done":
                     self.generating = False
-                    self.btn_gen.config(state=tk.NORMAL)
+                    if self.server_ok:
+                        self.btn_gen.config(state=tk.NORMAL)
                     self.btn_stop.config(state=tk.DISABLED)
                     self.status_var.set(item[1])
         except queue.Empty:
@@ -379,6 +445,12 @@ class AsmAssistantApp:
 
     def _on_stop(self):
         self.stop_flag.set()
+        resp = self._active_resp
+        if resp is not None:
+            try:
+                resp.close()
+            except Exception:
+                pass
 
     def _copy_code_only(self):
         code = extract_asm_code(self.output_box.get("1.0", tk.END))
@@ -413,6 +485,9 @@ class AsmAssistantApp:
         self.prompt_box.delete("1.0", tk.END)
         self.output_box.delete("1.0", tk.END)
         self.check_box.delete("1.0", tk.END)
+        self.last_question = ""
+        self.last_jwasm_error = ""
+        self.answer_banner = ""
         self.btn_fix.config(state=tk.DISABLED)
 
     def _on_close(self):
